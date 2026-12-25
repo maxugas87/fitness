@@ -148,6 +148,7 @@ try{applyTheme(localStorage.getItem('gymplanner.theme')||'emerald')}catch(e){}
 <p style="font-size:19px;font-weight:600;margin:4px 0 0">Pick a date. Get strong by it.</p>
 <p class="note">Sign in to see your plan. Your workouts and weigh-ins are saved to your account and sync across your devices.</p>
 <form id="aPw">
+<p id="pInvite" hidden style="margin:14px 0 0;padding:12px 14px;border-radius:12px;border:2px solid var(--hl);font-weight:600">🎉 You're invited to StrongBy. Create your account below with your email and a password.</p>
 <label for="pEmail">Email</label>
 <input id="pEmail" type="email" autocomplete="username" inputmode="email" required placeholder="you@example.com">
 <label for="pPass">Password</label>
@@ -626,7 +627,13 @@ const start=async data=>{
 /* ---------- sign-in ---------- */
 let USER=null,started=false;
 const aMsg=(t,err)=>{$('aMsg').textContent=t||'';$('aMsg').classList.toggle('err',!!err)};
+let INVITE=null;try{const q=new URLSearchParams(location.search),c=q.get('invite');
+ if(c){INVITE=c.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,32)||null;if(INVITE)localStorage.setItem('strongby.invite',INVITE);q.delete('invite');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}
+ else INVITE=localStorage.getItem('strongby.invite')}catch(e){}
+const inviteData=()=>INVITE?{invite:INVITE}:undefined;
+const dropInvite=()=>{INVITE=null;try{localStorage.removeItem('strongby.invite')}catch(e){}};
 const friendly=e=>{const m=(e?.message||String(e||'')).toLowerCase();
+ if(INVITE&&(m.includes('database error')||m.includes('invite list')))return"This invite link has expired or has been used up. Ask the person who sent it for a new one, or tap Request access below.";
  if(m.includes('invalid login credentials'))return'Wrong email or password. If you never set a password, use Forgot password.';
  if(m.includes('email not confirmed'))return'Confirm your email first: tap the link in the confirmation email, then sign in.';
  if(m.includes('already registered')||m.includes('already exists'))return'There is already an account with this email. Sign in, or use Forgot password.';
@@ -638,7 +645,7 @@ const friendly=e=>{const m=(e?.message||String(e||'')).toLowerCase();
  if(m.includes('expired')||m.includes('invalid'))return'That code is wrong or has expired. Check it, or ask for a new one.';
  if(m.includes('fetch')||m.includes('network'))return"Can't reach the server. Check your connection.";
  return'Something went wrong: '+(e?.message||'try again')};
-const showApp=u=>{USER=u;$('auth').hidden=true;$('acEmail').textContent=u.email||'';if(!started){started=true;start({})}};
+const showApp=u=>{USER=u;dropInvite();$('auth').hidden=true;$('acEmail').textContent=u.email||'';if(!started){started=true;start({})}};
 const forms=['aPw','aNew','aStep1','aStep2','aReq'];const only=id=>forms.forEach(f=>$(f).hidden=f!==id);
 const showLogin=()=>{$('auth').hidden=false;only('aPw');setTimeout(()=>$('pEmail').focus(),50)};
 let pMode='in';
@@ -649,7 +656,7 @@ $('aPw').addEventListener('submit',async e=>{e.preventDefault();const email=$('p
  if(password.length<8){aMsg('Choose a longer password: at least 8 characters.',true);return}
  $('pGo').disabled=true;aMsg(pMode==='up'?'Creating your account…':'Signing in…');
  try{
-  if(pMode==='up'){const{data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
+  if(pMode==='up'){const{data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname,data:inviteData()}});if(error)throw error;
    if(data?.session?.user){aMsg('');return showApp(data.session.user)}
    if(data?.user&&Array.isArray(data.user.identities)&&!data.user.identities.length){setMode('in');aMsg('There is already an account with this email. Sign in, or use Forgot password.',true);return}
    setMode('in');aMsg('Account created. Check your email and tap the confirmation link, then sign in here.');return}
@@ -679,7 +686,7 @@ $('acPwForm').addEventListener('submit',async e=>{e.preventDefault();const passw
  const{error}=await sb.auth.updateUser({password});$('bkMsg').textContent=error?friendly(error):'Password saved ✓';if(!error){$('acPw').value='';$('acPwForm').hidden=true}});
 $('aStep1').addEventListener('submit',async e=>{e.preventDefault();const email=$('aEmail').value.trim().toLowerCase();if(!email)return;
  $('aSend').disabled=true;aMsg('Sending…');
- const{error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname}});
+ const{error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname,data:inviteData()}});
  $('aSend').disabled=false;if(error){aMsg(friendly(error),true);return}
  $('aTo').textContent=email;only('aStep2');aMsg('');$('aCode').value='';$('aCode').focus()});
 $('aStep2').addEventListener('submit',async e=>{e.preventDefault();const token=$('aCode').value.replace(/\D/g,'');
@@ -692,7 +699,7 @@ $('acOut').addEventListener('click',async()=>{if(S.queue().length&&!confirm('Som
 const linkErr=(()=>{const q=new URLSearchParams(location.hash.slice(1)+'&'+location.search.slice(1));const c=q.get('error_code')||q.get('error');return c?{code:c,desc:q.get('error_description')||''}:null})();
 sb.auth.getSession().then(({data})=>{const u=data?.session?.user;if(location.hash.includes('access_token')||location.hash.includes('error')||location.search.includes('error'))history.replaceState(null,'',location.pathname);
  if(u&&RECOVERY){$('auth').hidden=false;only('aNew');$('nTo').textContent=u.email||'';setTimeout(()=>$('nPass').focus(),50);return}
- if(u)return showApp(u);showLogin();
+ if(u)return showApp(u);showLogin();if(INVITE){setMode('up');$('pInvite').hidden=false}
  if(linkErr)aMsg(/expired/i.test(linkErr.code+linkErr.desc)?'That sign-in link has expired or was already used. Ask for a new one.':(/database|invite/i.test(linkErr.desc)?friendly({message:linkErr.desc}):'That sign-in link did not work: '+(linkErr.desc||linkErr.code).replace(/\+/g,' ')),true)}).catch(showLogin);
 sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_OUT'&&started)location.reload();if(ev==='SIGNED_IN'&&session?.user&&!started&&!RECOVERY)setTimeout(()=>showApp(session.user),0)});
 $('bkSave').addEventListener('click',doBackup);
