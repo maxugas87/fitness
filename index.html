@@ -128,11 +128,11 @@ footer{padding:24px 0 40px;font-size:13px;color:var(--mute)}
 <form id="aStep1">
 <label for="aEmail">Email</label>
 <input id="aEmail" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com">
-<button class="btn" id="aSend" type="submit">Email me a sign-in code</button>
+<button class="btn" id="aSend" type="submit">Email me a sign-in link</button>
 </form>
 <form id="aStep2" hidden>
-<p>We sent a sign-in code to <b id="aTo"></b>. It can take a minute, so check spam too.</p>
-<label for="aCode">Code</label>
+<p>We emailed <b id="aTo"></b>. <b>Tap the link in that email</b> to sign in, or type the code below if your email has one. It can take a minute, so check spam too.</p>
+<label for="aCode">Code (if your email has one)</label>
 <input id="aCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required>
 <button class="btn" id="aVerify" type="submit">Sign in</button>
 <button class="link" id="aBack" type="button">Use a different email</button>
@@ -309,7 +309,7 @@ const LAYOUT={3:['A','REST','CLASS','REST','B','REST','REST'],4:['A','CLASS','RE
 
 /* ---------- storage: your account, with a copy on this device ---------- */
 const SB_URL='https://rafyyagqkawpnbsfrapn.supabase.co',SB_KEY='sb_publishable_6YzjMBkvNGW5eOJZCPdf1Q_s-vwybNx';
-const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'gymplanner.auth'}});
+const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit',storageKey:'gymplanner.auth'}});
 const OLDKEY='gymplanner.v1';
 const S={uid:null,cbs:{},cache:{settings:null,workouts:{},days:{}},
  get LKEY(){return 'gymplanner.u.'+this.uid},get QKEY(){return 'gymplanner.q.'+this.uid},
@@ -573,7 +573,7 @@ const showApp=u=>{USER=u;$('auth').hidden=true;$('acEmail').textContent=u.email|
 const showLogin=()=>{$('auth').hidden=false;$('aStep1').hidden=false;$('aStep2').hidden=true;setTimeout(()=>$('aEmail').focus(),50)};
 $('aStep1').addEventListener('submit',async e=>{e.preventDefault();const email=$('aEmail').value.trim().toLowerCase();if(!email)return;
  $('aSend').disabled=true;aMsg('Sending…');
- const{error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
+ const{error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname}});
  $('aSend').disabled=false;if(error){aMsg(friendly(error),true);return}
  $('aTo').textContent=email;$('aStep1').hidden=true;$('aStep2').hidden=false;aMsg('');$('aCode').value='';$('aCode').focus()});
 $('aStep2').addEventListener('submit',async e=>{e.preventDefault();const token=$('aCode').value.replace(/\D/g,'');
@@ -583,8 +583,11 @@ $('aStep2').addEventListener('submit',async e=>{e.preventDefault();const token=$
 $('aBack').addEventListener('click',()=>{aMsg('');$('aStep2').hidden=true;$('aStep1').hidden=false;$('aEmail').focus()});
 $('acOut').addEventListener('click',async()=>{if(S.queue().length&&!confirm('Some changes have not synced yet and will be lost. Sign out anyway?'))return;
  const uid=S.uid;await sb.auth.signOut().catch(()=>{});if(uid){localStorage.removeItem('gymplanner.u.'+uid);localStorage.removeItem('gymplanner.q.'+uid)}location.reload()});
-sb.auth.getSession().then(({data})=>{const u=data?.session?.user;u?showApp(u):showLogin()}).catch(showLogin);
-sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_OUT'&&started)location.reload()});
+const linkErr=(()=>{const q=new URLSearchParams(location.hash.slice(1)+'&'+location.search.slice(1));const c=q.get('error_code')||q.get('error');return c?{code:c,desc:q.get('error_description')||''}:null})();
+sb.auth.getSession().then(({data})=>{const u=data?.session?.user;if(location.hash.includes('access_token')||location.hash.includes('error')||location.search.includes('error'))history.replaceState(null,'',location.pathname);
+ if(u)return showApp(u);showLogin();
+ if(linkErr)aMsg(/expired/i.test(linkErr.code+linkErr.desc)?'That sign-in link has expired or was already used. Ask for a new one.':(/database|invite/i.test(linkErr.desc)?friendly({message:linkErr.desc}):'That sign-in link did not work: '+(linkErr.desc||linkErr.code).replace(/\+/g,' ')),true)}).catch(showLogin);
+sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_OUT'&&started)location.reload();if(ev==='SIGNED_IN'&&session?.user&&!started)setTimeout(()=>showApp(session.user),0)});
 $('bkSave').addEventListener('click',doBackup);
 $('bkFile').addEventListener('change',e=>{const f=e.target.files?.[0];if(f)doRestore(f);e.target.value=''});
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
