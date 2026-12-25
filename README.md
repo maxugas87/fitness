@@ -3,10 +3,9 @@
 A free web app that builds a weekly gym plan from real class schedules. Enter a ZIP code and pick up to 5 nearby Crunch Fitness gyms. The app lays out lifting days, class days and rest days, and gives each class a **Book** button that opens it in the Crunch app once booking opens. It also has an editable lifting program, a workout log, a weigh-in tracker and a calorie estimate.
 
 - **Install:** open the site on your phone, then use Add to Home Screen (Safari share menu on iPhone, ⋮ menu in Chrome on Android). It opens full screen and works offline.
-- **Accounts:** the app is invite-only. People sign in with a code sent to their email (no passwords), and their plan, workouts and weigh-ins sync across devices through Supabase. Row-level security means each person can read only their own data. See `supabase/migrations/` for the database setup.
-- **Inviting someone:** in the Supabase dashboard, open the SQL editor and run
-  `insert into private.allowed_emails (email) values ('friend@example.com');`
-  To remove someone, delete their row from that table. They lose access to their data right away.
+- **Accounts:** the app is invite-only. People sign in with email and password (or an emailed link), and their plan, workouts and weigh-ins sync across devices through Supabase. Row-level security means each person can read only their own data. The database setup is in `supabase/migrations/`.
+- **Requests:** people who aren't invited can tap *Request access*. Requests show up in the `access_requests` table (Supabase → Table Editor). Requesters can add a request but can't read any.
+- **Approving someone:** in the Supabase SQL editor, run `select private.approve('friend@example.com');`. They can then tap *Create account*. To remove someone, delete their row from `private.allowed_emails`. They lose access to their data right away.
 - **Schedules:** a GitHub Action (`.github/workflows/refresh.yml`) pulls the gym list and the next 9 days of classes every Sunday and commits them to `data/`. You can also run it by hand from the Actions tab.
 
 Not affiliated with or endorsed by Crunch Fitness. Class data comes from Crunch's public website, so check the Crunch app for live spots. Weight and calorie figures are estimates, not medical advice.

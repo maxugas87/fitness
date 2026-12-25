@@ -125,20 +125,51 @@ footer{padding:24px 0 40px;font-size:13px;color:var(--mute)}
 <img src="icons/icon-192.png" alt="">
 <h1 id="aTitle">Gym training planner</h1>
 <p class="note">Sign in to see your plan. Your workouts and weigh-ins are saved to your account and sync across your devices.</p>
-<form id="aStep1">
+<form id="aPw">
+<label for="pEmail">Email</label>
+<input id="pEmail" type="email" autocomplete="username" inputmode="email" required placeholder="you@example.com">
+<label for="pPass">Password</label>
+<input id="pPass" type="password" autocomplete="current-password" minlength="8" required>
+<p class="note" id="pHint" hidden>At least 8 characters.</p>
+<button class="btn" id="pGo" type="submit">Sign in</button>
+<button class="link" id="pMode" type="button">New here? Create an account</button><br>
+<button class="link" id="pForgot" type="button">Forgot password?</button><br><button class="link" id="pLink" type="button">Email me a sign-in link instead</button>
+</form>
+<form id="aNew" hidden>
+<p>Choose a new password for <b id="nTo"></b>.</p>
+<label for="nPass">New password</label>
+<input id="nPass" type="password" autocomplete="new-password" minlength="8" required>
+<p class="note">At least 8 characters.</p>
+<button class="btn" id="nGo" type="submit">Save password and sign in</button>
+</form>
+<form id="aReq" hidden>
+<h2 style="font-size:22px;margin:8px 0 0">Request access</h2>
+<p class="note">The app owner will see your request. Once you're approved, come back and tap "Create account".</p>
+<label for="rName">Your name</label>
+<input id="rName" autocomplete="name" maxlength="80" required>
+<label for="rEmail">Email</label>
+<input id="rEmail" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
+<label for="rNote">Note for the owner (optional)</label>
+<input id="rNote" maxlength="500" placeholder="e.g. I'm Sam from the 6am HIIT class">
+<button class="btn" id="rGo" type="submit">Send request</button>
+<button class="link" id="rBack" type="button">Back to sign in</button>
+</form>
+<form id="aStep1" hidden>
 <label for="aEmail">Email</label>
 <input id="aEmail" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com">
 <button class="btn" id="aSend" type="submit">Email me a sign-in link</button>
+<button class="link" id="aPwBack" type="button">Sign in with a password instead</button>
 </form>
 <form id="aStep2" hidden>
 <p>We emailed <b id="aTo"></b>. <b>Tap the link in that email</b> to sign in, or type the code below if your email has one. It can take a minute, so check spam too.</p>
 <label for="aCode">Code (if your email has one)</label>
 <input id="aCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required>
 <button class="btn" id="aVerify" type="submit">Sign in</button>
-<button class="link" id="aBack" type="button">Use a different email</button>
+<button class="link" id="aBack" type="button">Back to sign in</button>
 </form>
 <p id="aMsg" role="status" aria-live="polite"></p>
-<p class="note">This app is invite-only. If your email isn't on the list, ask the person who shared it with you.</p>
+<p class="note">This app is invite-only. Not on the list yet?</p>
+<button class="btn ghost" id="aReqBtn" type="button" style="width:100%">Request access</button>
 </div></div>
 <header><div class="wrap">
 <h1 id="hTitle">Your gym training plan</h1>
@@ -273,7 +304,8 @@ footer{padding:24px 0 40px;font-size:13px;color:var(--mute)}
 <div class="card"><h3>Android</h3><ol><li>Open this page in <b>Chrome</b>.</li><li>Tap the <b>⋮</b> menu.</li><li>Tap <b>Add to Home screen</b> (or <b>Install</b>), then <b>Add</b>.</li></ol></div>
 </div>
 <div class="card" style="margin-top:14px"><h3>Your account</h3><p>Signed in as <b id="acEmail"></b>. Your plan, workouts and weigh-ins are saved to your account, and only you can see them. If you're offline, changes are kept on this device and sent when you're back online. <span id="acSync" class="note"></span></p>
-<div class="acct"><button class="btn ghost" id="acOut" type="button">Sign out</button> <button class="btn ghost" id="bkSave" type="button">Download backup</button> <label class="btn ghost" style="cursor:pointer">Restore from backup<input type="file" id="bkFile" accept="application/json,.json" hidden></label> <span class="note" id="bkMsg"></span></div></div>
+<form id="acPwForm" class="acct" style="margin:0 0 12px" hidden><label for="acPw" style="flex-basis:100%;font-weight:600">New password (at least 8 characters)</label><input id="acPw" type="password" autocomplete="new-password" minlength="8" required style="flex:1;min-width:180px"><button class="btn" type="submit">Save password</button></form>
+<div class="acct"><button class="btn ghost" id="acPwBtn" type="button">Set or change password</button> <button class="btn ghost" id="acOut" type="button">Sign out</button> <button class="btn ghost" id="bkSave" type="button">Download backup</button> <label class="btn ghost" style="cursor:pointer">Restore from backup<input type="file" id="bkFile" accept="application/json,.json" hidden></label> <span class="note" id="bkMsg"></span></div></div>
 </div></section>
 </main>
 <footer><div class="wrap">Class schedules come from Crunch Fitness's public website and refresh weekly; check the Crunch app for live spots. Not affiliated with or endorsed by Crunch Fitness. Weight and calorie figures are estimates, not medical advice.</div></footer>
@@ -309,6 +341,7 @@ const LAYOUT={3:['A','REST','CLASS','REST','B','REST','REST'],4:['A','CLASS','RE
 
 /* ---------- storage: your account, with a copy on this device ---------- */
 const SB_URL='https://rafyyagqkawpnbsfrapn.supabase.co',SB_KEY='sb_publishable_6YzjMBkvNGW5eOJZCPdf1Q_s-vwybNx';
+const RECOVERY=/type=recovery/.test(location.hash);
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit',storageKey:'gymplanner.auth'}});
 const OLDKEY='gymplanner.v1';
 const S={uid:null,cbs:{},cache:{settings:null,workouts:{},days:{}},
@@ -563,31 +596,69 @@ const start=async data=>{
 let USER=null,started=false;
 const aMsg=(t,err)=>{$('aMsg').textContent=t||'';$('aMsg').classList.toggle('err',!!err)};
 const friendly=e=>{const m=(e?.message||String(e||'')).toLowerCase();
- if(m.includes('database error')||m.includes('invite list')||m.includes('signups not allowed')||m.includes('not allowed for otp'))return"This email isn't on the invite list. Ask the person who shared the app to add you.";
+ if(m.includes('invalid login credentials'))return'Wrong email or password. If you never set a password, use Forgot password.';
+ if(m.includes('email not confirmed'))return'Confirm your email first: tap the link in the confirmation email, then sign in.';
+ if(m.includes('already registered')||m.includes('already exists'))return'There is already an account with this email. Sign in, or use Forgot password.';
+ if(m.includes('password')&&(m.includes('at least')||m.includes('weak')||m.includes('short')))return'Choose a longer password: at least 8 characters.';
+ if(m.includes('same_password')||m.includes('different from the old'))return'That is already your password. Choose a different one.';
+ if(m.includes('database error')||m.includes('invite list')||m.includes('signups not allowed')||m.includes('not allowed for otp'))return"This email isn't on the invite list yet. Tap Request access below.";
  if(m.includes('email address not authorized'))return"The app can't send email to this address yet. The app owner needs to finish setting up email sending.";
  if(m.includes('rate limit')||m.includes('too many')||e?.status===429)return'Too many codes were requested. Wait a few minutes and try again.';
  if(m.includes('expired')||m.includes('invalid'))return'That code is wrong or has expired. Check it, or ask for a new one.';
  if(m.includes('fetch')||m.includes('network'))return"Can't reach the server. Check your connection.";
  return'Something went wrong: '+(e?.message||'try again')};
 const showApp=u=>{USER=u;$('auth').hidden=true;$('acEmail').textContent=u.email||'';if(!started){started=true;start({})}};
-const showLogin=()=>{$('auth').hidden=false;$('aStep1').hidden=false;$('aStep2').hidden=true;setTimeout(()=>$('aEmail').focus(),50)};
+const forms=['aPw','aNew','aStep1','aStep2','aReq'];const only=id=>forms.forEach(f=>$(f).hidden=f!==id);
+const showLogin=()=>{$('auth').hidden=false;only('aPw');setTimeout(()=>$('pEmail').focus(),50)};
+let pMode='in';
+const setMode=m=>{pMode=m;$('pGo').textContent=m==='up'?'Create account':'Sign in';$('pMode').textContent=m==='up'?'Already have an account? Sign in':'New here? Create an account';$('pPass').autocomplete=m==='up'?'new-password':'current-password';$('pHint').hidden=m!=='up';aMsg('')};
+$('pMode').addEventListener('click',()=>setMode(pMode==='up'?'in':'up'));
+
+$('aPw').addEventListener('submit',async e=>{e.preventDefault();const email=$('pEmail').value.trim().toLowerCase(),password=$('pPass').value;
+ if(password.length<8){aMsg('Choose a longer password: at least 8 characters.',true);return}
+ $('pGo').disabled=true;aMsg(pMode==='up'?'Creating your account…':'Signing in…');
+ try{
+  if(pMode==='up'){const{data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
+   if(data?.session?.user){aMsg('');return showApp(data.session.user)}
+   if(data?.user&&Array.isArray(data.user.identities)&&!data.user.identities.length){setMode('in');aMsg('There is already an account with this email. Sign in, or use Forgot password.',true);return}
+   setMode('in');aMsg('Account created. Check your email and tap the confirmation link, then sign in here.');return}
+  const{data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;aMsg('');showApp(data.user)
+ }catch(err){aMsg(friendly(err),true)}finally{$('pGo').disabled=false}});
+$('pForgot').addEventListener('click',async()=>{const email=$('pEmail').value.trim().toLowerCase();if(!email){aMsg('Enter your email first, then tap Forgot password.',true);$('pEmail').focus();return}
+ aMsg('Sending…');const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+ aMsg(error?friendly(error):'If that email has an account, we sent a link to set a new password. Open it on this device.',!!error)});
+$('pLink').addEventListener('click',()=>{$('aEmail').value=$('pEmail').value;only('aStep1');aMsg('');$('aEmail').focus()});
+$('aPwBack').addEventListener('click',()=>{$('pEmail').value=$('aEmail').value||$('pEmail').value;only('aPw');aMsg('')});
+$('aNew').addEventListener('submit',async e=>{e.preventDefault();const password=$('nPass').value;if(password.length<8){aMsg('Choose a longer password: at least 8 characters.',true);return}
+ $('nGo').disabled=true;aMsg('Saving…');const{data,error}=await sb.auth.updateUser({password});$('nGo').disabled=false;
+ if(error){aMsg(friendly(error),true);return}aMsg('');showApp(data.user)});
+$('aReqBtn').addEventListener('click',()=>{$('rEmail').value=$('rEmail').value||$('pEmail').value||$('aEmail').value;only('aReq');aMsg('');$('aReqBtn').hidden=true;$('rName').focus()});
+$('rBack').addEventListener('click',()=>{only('aPw');aMsg('');$('aReqBtn').hidden=false});
+$('aReq').addEventListener('submit',async e=>{e.preventDefault();const email=$('rEmail').value.trim().toLowerCase(),name=$('rName').value.trim(),note=$('rNote').value.trim();
+ $('rGo').disabled=true;aMsg('Sending…');const{error}=await sb.from('access_requests').insert({email,name,note:note||null});$('rGo').disabled=false;
+ if(error&&error.code!=='23505'){aMsg(friendly(error),true);return}
+ $('pEmail').value=email;setMode('up');aMsg(error?'You already asked. The owner will add you soon.':'Request sent ✓ Once you are approved, come back and tap Create account.');setTimeout(()=>{only('aPw');$('aReqBtn').hidden=false},2500)});
+$('acPwBtn').addEventListener('click',()=>{$('acPwForm').hidden=!$('acPwForm').hidden;if(!$('acPwForm').hidden)$('acPw').focus()});
+$('acPwForm').addEventListener('submit',async e=>{e.preventDefault();const password=$('acPw').value;if(password.length<8){$('bkMsg').textContent='At least 8 characters.';return}
+ const{error}=await sb.auth.updateUser({password});$('bkMsg').textContent=error?friendly(error):'Password saved ✓';if(!error){$('acPw').value='';$('acPwForm').hidden=true}});
 $('aStep1').addEventListener('submit',async e=>{e.preventDefault();const email=$('aEmail').value.trim().toLowerCase();if(!email)return;
  $('aSend').disabled=true;aMsg('Sending…');
  const{error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname}});
  $('aSend').disabled=false;if(error){aMsg(friendly(error),true);return}
- $('aTo').textContent=email;$('aStep1').hidden=true;$('aStep2').hidden=false;aMsg('');$('aCode').value='';$('aCode').focus()});
+ $('aTo').textContent=email;only('aStep2');aMsg('');$('aCode').value='';$('aCode').focus()});
 $('aStep2').addEventListener('submit',async e=>{e.preventDefault();const token=$('aCode').value.replace(/\D/g,'');
  $('aVerify').disabled=true;aMsg('Checking…');
  const{data,error}=await sb.auth.verifyOtp({email:$('aTo').textContent,token,type:'email'});
  $('aVerify').disabled=false;if(error){aMsg(friendly(error),true);return}aMsg('');if(data?.user)showApp(data.user)});
-$('aBack').addEventListener('click',()=>{aMsg('');$('aStep2').hidden=true;$('aStep1').hidden=false;$('aEmail').focus()});
+$('aBack').addEventListener('click',()=>{aMsg('');only('aPw');$('pEmail').focus()});
 $('acOut').addEventListener('click',async()=>{if(S.queue().length&&!confirm('Some changes have not synced yet and will be lost. Sign out anyway?'))return;
  const uid=S.uid;await sb.auth.signOut().catch(()=>{});if(uid){localStorage.removeItem('gymplanner.u.'+uid);localStorage.removeItem('gymplanner.q.'+uid)}location.reload()});
 const linkErr=(()=>{const q=new URLSearchParams(location.hash.slice(1)+'&'+location.search.slice(1));const c=q.get('error_code')||q.get('error');return c?{code:c,desc:q.get('error_description')||''}:null})();
 sb.auth.getSession().then(({data})=>{const u=data?.session?.user;if(location.hash.includes('access_token')||location.hash.includes('error')||location.search.includes('error'))history.replaceState(null,'',location.pathname);
+ if(u&&RECOVERY){$('auth').hidden=false;only('aNew');$('nTo').textContent=u.email||'';setTimeout(()=>$('nPass').focus(),50);return}
  if(u)return showApp(u);showLogin();
  if(linkErr)aMsg(/expired/i.test(linkErr.code+linkErr.desc)?'That sign-in link has expired or was already used. Ask for a new one.':(/database|invite/i.test(linkErr.desc)?friendly({message:linkErr.desc}):'That sign-in link did not work: '+(linkErr.desc||linkErr.code).replace(/\+/g,' ')),true)}).catch(showLogin);
-sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_OUT'&&started)location.reload();if(ev==='SIGNED_IN'&&session?.user&&!started)setTimeout(()=>showApp(session.user),0)});
+sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_OUT'&&started)location.reload();if(ev==='SIGNED_IN'&&session?.user&&!started&&!RECOVERY)setTimeout(()=>showApp(session.user),0)});
 $('bkSave').addEventListener('click',doBackup);
 $('bkFile').addEventListener('change',e=>{const f=e.target.files?.[0];if(f)doRestore(f);e.target.value=''});
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
