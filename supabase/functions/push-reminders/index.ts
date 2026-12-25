@@ -45,6 +45,8 @@ Deno.serve(async (req) => {
       const ttl = Math.floor((new Date(r.starts_at).getTime() - Date.now()) / 1000);
       const st = await sendPush({ endpoint: r.endpoint, p256dh: r.p256dh, auth: r.auth },
         { title: r.title, body: r.body, url: r.url, tag: r.key }, v, ttl);
+      await sql`update public.push_reminders set push_status = left(coalesce(push_status || ' ', '') || ${new URL(r.endpoint).host + ':' + st + '@' + new Date().toISOString().slice(11, 19)}, 200)
+                where user_id = ${r.user_id} and key = ${r.key}`;
       if (st === 404 || st === 410) { await sql`delete from public.push_subscriptions where id = ${r.sid}`; gone++; }
       else if (st >= 200 && st < 300) sent++;
       else { failed++; console.log('push failed', st, new URL(r.endpoint).host); }
