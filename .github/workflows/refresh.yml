@@ -1,0 +1,31 @@
+name: Refresh class schedules
+on:
+  schedule:
+    - cron: "43 11 * * 0"   # Sundays, 6:43am Eastern (standard time)
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: refresh
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pull gyms and classes
+        run: python3 -I tools/pull_all.py .
+      - name: Check the pull looks complete
+        run: |
+          n=$(python3 -I -c "import json;print(len(json.load(open('data/gyms.json'))['gyms']))")
+          echo "gyms: $n"
+          test "$n" -ge 400
+      - name: Commit if changed
+        run: |
+          git config user.name "schedule-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          sed -i "s/const CACHE = 'gymplan-[^']*'/const CACHE = 'gymplan-$(date +%Y%m%d)'/" sw.js
+          git add data sw.js
+          if git diff --cached --quiet; then echo "no changes"; else git commit -m "Refresh class schedules $(date +%F)"; git push; fi
