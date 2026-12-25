@@ -329,6 +329,10 @@ try{applyTheme(localStorage.getItem('gymplanner.theme')||'emerald')}catch(e){}
 <div class="card" style="margin-top:14px"><h3>Your account</h3><p>Signed in as <b id="acEmail"></b>. Your plan, workouts and weigh-ins are saved to your account, and only you can see them. If you're offline, changes are kept on this device and sent when you're back online. <span id="acSync" class="note"></span></p>
 <h3 style="margin-top:18px">App color</h3>
 <div class="swatches" id="swatches" role="radiogroup" aria-label="App color"></div>
+<h3 style="margin-top:18px">Booking reminders</h3>
+<p class="note" id="nfNote" style="margin-top:0">Get a notification when booking opens for each class in your plan.</p>
+<div class="acct"><button class="btn" id="nfOn" type="button">Turn on reminders</button> <button class="btn ghost" id="nfTest" type="button" hidden>Send a test</button> <button class="btn ghost" id="nfOff" type="button" hidden>Turn off reminders</button></div>
+<p class="note" id="nfMsg" role="status" aria-live="polite"></p>
 <form id="acPwForm" class="acct" style="margin:0 0 12px" hidden><label for="acPw" style="flex-basis:100%;font-weight:600">New password (at least 8 characters)</label><input id="acPw" type="password" autocomplete="new-password" minlength="8" required style="flex:1;min-width:180px"><button class="btn" type="submit">Save password</button></form>
 <div class="acct"><button class="btn ghost" id="acPwBtn" type="button">Set or change password</button> <button class="btn ghost" id="acOut" type="button">Sign out</button> <button class="btn ghost" id="bkSave" type="button">Download backup</button> <label class="btn ghost" style="cursor:pointer">Restore from backup<input type="file" id="bkFile" accept="application/json,.json" hidden></label> <span class="note" id="bkMsg"></span></div></div>
 </div></section>
@@ -457,6 +461,7 @@ const valid=i=>i&&typeof i.s==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(i.s)&
 const inWindow=(s,c)=>{const h=+hm(s).slice(0,2)+(+hm(s).slice(3))/60;return(c.am&&h<c.amEnd)||(c.mid&&h>=9&&h<17)||(c.pm&&h>=c.pmStart)};
 const allItems=c=>(c.gyms||[]).flatMap(g=>(classes[g.id]?.items||[]).filter(valid).map(i=>({...i,g:g.id,gn:g.n,eg:classes[g.id].egym,cat:catOf(i)})));
 const link=i=>/^[0-9a-f-]{36}$/.test(i.eg||'')&&Number.isInteger(i.i)?`https://crunch.egym.link/groupClass?clubId=${i.eg}&classId=${i.i}`:'';
+const isPlanned=(i,c)=>{const x=c.week?.[wd(i.s)];return!!x?.pick&&x.pick.g===i.g&&x.pick.n===i.n&&x.pick.h===hm(i.s)};
 const isOpen=(i,c)=>Date.now()>=(i.t-(c.open||22)*3600)*1000;
 const opensAt=(i,c)=>new Date((i.t-(c.open||22)*3600)*1000).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'});
 const upcoming=c=>{const n=Date.now()/1000;return allItems(c).filter(i=>i.t>n).sort((a,b)=>a.t-b.t)};
@@ -494,7 +499,7 @@ $('rebuild').addEventListener('click',async()=>{const c={...cfg()};if(!c.gyms)re
 
 /* ---------- book list ---------- */
 const drawBook=()=>{const c=cfg();if(!c.gyms){$('bFilter').innerHTML='';$('bList').innerHTML='';return}
- const planned=i=>{const x=c.week?.[wd(i.s)];return!!x?.pick&&x.pick.g===i.g&&x.pick.n===i.n&&x.pick.h===hm(i.s)};
+ const planned=i=>isPlanned(i,c);
  const up=upcoming(c).filter(i=>inWindow(i.s,c)&&(club==='all'||i.g===+club));
  const any=(c.gyms||[]).map(g=>classes[g.id]).find(x=>x&&x.to);
  $('bMeta').textContent=any?`Classes in your times at your gyms, through ${pd(any.to).toLocaleDateString(undefined,{month:'short',day:'numeric'})}. The list refreshes weekly. Book buttons appear ${c.open||22} hours before each class.`:'No class data for your gyms yet.';
@@ -608,7 +613,7 @@ const drawHead=()=>{const c=cfg();if(!c.gyms){$('hStats').innerHTML='';return}
  $('hStats').innerHTML=[[(s.A||0)+(s.B||0)+(s.C||0)+'×','strength'],[(s.CLASS||0)+'×','classes'],[(s.CARDIO||0)+'×','cardio'],[p?p.rate.toFixed(1)+' lb':'—','a week']].map(([b,t])=>`<div><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join('')};
 
 /* ---------- boot ---------- */
-const all=()=>{drawHead();drawWeek();drawBook();drawProgress()};
+const all=()=>{drawHead();drawWeek();drawBook();drawProgress();queueReminders()};
 let draft=null;
 const snapshot=()=>({setup:readSetup(),catSel:[...catSel],wDate:$('wDate').value,wType:$('wType').value,extra,touched,form:touched?readWorkout():null,d:[$('dDate').value,...DF.map(f=>$('d'+f).value)],progDraft});
 const start=async data=>{
@@ -645,7 +650,7 @@ const friendly=e=>{const m=(e?.message||String(e||'')).toLowerCase();
  if(m.includes('expired')||m.includes('invalid'))return'That code is wrong or has expired. Check it, or ask for a new one.';
  if(m.includes('fetch')||m.includes('network'))return"Can't reach the server. Check your connection.";
  return'Something went wrong: '+(e?.message||'try again')};
-const showApp=u=>{USER=u;dropInvite();$('auth').hidden=true;$('acEmail').textContent=u.email||'';if(!started){started=true;start({})}};
+const showApp=u=>{USER=u;dropInvite();$('auth').hidden=true;$('acEmail').textContent=u.email||'';if(!started){started=true;start({})}setTimeout(nfInit,800)};
 const forms=['aPw','aNew','aStep1','aStep2','aReq'];const only=id=>forms.forEach(f=>$(f).hidden=f!==id);
 const showLogin=()=>{$('auth').hidden=false;only('aPw');setTimeout(()=>$('pEmail').focus(),50)};
 let pMode='in';
@@ -681,6 +686,40 @@ const drawSwatches=()=>{const c=curTheme();$('swatches').innerHTML=Object.entrie
 $('swatches').addEventListener('click',async e=>{const b=e.target.closest('[data-theme-id]');if(!b)return;const id=b.dataset.themeId;applyTheme(id);drawSwatches();drawWeek();
  if(cfg().gyms){try{await S.set('settings','settings',{...cfg(),theme:id})}catch(err){}}});
 drawSwatches();
+
+/* ---------- booking reminders (web push) ---------- */
+const VAPID='BIaigttCfcjJCl6ywzwxsVUWQaCkWPVCMD21lVJeLSVQTwGT5bVSxuFmLZmIVlUfHotiXLcL5ZJALdxgGn2a5uI';
+const pushOK=()=>'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
+const iosBrowser=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)&&!(matchMedia('(display-mode: standalone)').matches||navigator.standalone);
+const vkey=()=>{const s=VAPID.replace(/-/g,'+').replace(/_/g,'/'),b=atob(s+'==='.slice((s.length+3)%4));return Uint8Array.from(b,ch=>ch.charCodeAt(0))};
+const pushSub=async()=>{if(!pushOK())return null;const r=await navigator.serviceWorker.getRegistration();return r?r.pushManager.getSubscription():null};
+const subRow=s=>{const j=s.toJSON();return{user_id:S.uid,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth}};
+const nfDraw=async()=>{const on=$('nfOn'),off=$('nfOff'),t=$('nfTest'),n=$('nfNote');
+ if(iosBrowser()||!pushOK()){on.hidden=t.hidden=off.hidden=true;n.textContent=iosBrowser()?'To get reminders on iPhone, first add StrongBy to your Home Screen (Share, then Add to Home Screen), open it from there, and come back here.':"This browser can't show notifications.";return}
+ if(Notification.permission==='denied'){on.hidden=t.hidden=off.hidden=true;n.textContent='Notifications are blocked for StrongBy. Allow them in your phone or browser settings, then come back here.';return}
+ const s=await pushSub().catch(()=>null);on.hidden=!!s;t.hidden=off.hidden=!s;
+ n.textContent=s?`On. You'll get a notification on this device when booking opens (${cfg().open||22} hours before) for each class in your plan.`:'Get a notification when booking opens for each class in your plan.'};
+const nfInit=async()=>{try{const s=await pushSub();if(s&&S.uid){await sb.from('push_subscriptions').upsert(subRow(s),{onConflict:'user_id,endpoint'});queueReminders()}}catch(e){}nfDraw()};
+$('nfOn').addEventListener('click',async()=>{$('nfMsg').textContent='';
+ try{const p=await Notification.requestPermission();if(p!=='granted'){$('nfMsg').textContent='Notifications were not allowed.';return nfDraw()}
+  $('nfMsg').textContent='Turning on…';const r=await navigator.serviceWorker.ready;let s=await r.pushManager.getSubscription();
+  if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vkey()});
+  const{error}=await sb.from('push_subscriptions').upsert(subRow(s),{onConflict:'user_id,endpoint'});if(error)throw error;
+  await syncReminders(true);$('nfMsg').textContent='Reminders on ✓ Tap Send a test to check.'}catch(e){$('nfMsg').textContent='Could not turn on reminders: '+(e?.message||e)}nfDraw()});
+$('nfOff').addEventListener('click',async()=>{try{const s=await pushSub();if(s){await sb.from('push_subscriptions').delete().eq('endpoint',s.endpoint);await s.unsubscribe()}$('nfMsg').textContent='Reminders off.'}catch(e){$('nfMsg').textContent='Could not turn off: '+(e?.message||e)}nfDraw()});
+$('nfTest').addEventListener('click',async()=>{const n=new Date();$('nfMsg').textContent='Sending…';
+ const{error}=await sb.from('push_reminders').upsert({user_id:S.uid,key:'test-'+n.getTime(),notify_at:n.toISOString(),starts_at:new Date(n.getTime()+36e5).toISOString(),title:'StrongBy test',body:"Reminders work. You'll get one like this when booking opens.",url:location.origin+location.pathname},{onConflict:'user_id,key'});
+ $('nfMsg').textContent=error?'Test failed: '+error.message:'Test sent. It should arrive within about a minute.'});
+let remT=null,remLast='';
+const syncReminders=async force=>{if(!S.uid||!pushOK())return;const s=await pushSub().catch(()=>null);if(!s)return;const c=cfg();if(!c.gyms)return;
+ const open=(c.open||22)*3600,now=Date.now()/1000;
+ const rows=upcoming(c).filter(i=>isPlanned(i,c)&&link(i)&&i.t-open>now-60).map(i=>({user_id:S.uid,key:`${i.g}-${i.i}`,notify_at:new Date((i.t-open)*1000).toISOString(),starts_at:new Date(i.t*1000).toISOString(),title:'Booking is open',body:`${tm(i.s)} ${i.n} at ${i.gn}, ${loc(i.s).toLocaleDateString(undefined,{weekday:'long'})}. Tap to book.`,url:link(i)}));
+ const sig=JSON.stringify(rows);if(!force&&sig===remLast)return;
+ if(rows.length){const{error}=await sb.from('push_reminders').upsert(rows,{onConflict:'user_id,key'});if(error)return}
+ let q=sb.from('push_reminders').delete().eq('user_id',S.uid).is('sent_at',null).gt('starts_at',new Date().toISOString()).not('key','like','test-%');
+ if(rows.length)q=q.not('key','in',`(${rows.map(r=>r.key).join(',')})`);
+ const{error}=await q;if(!error)remLast=sig};
+const queueReminders=()=>{clearTimeout(remT);remT=setTimeout(()=>syncReminders().catch(()=>{}),1500)};
 $('acPwBtn').addEventListener('click',()=>{$('acPwForm').hidden=!$('acPwForm').hidden;if(!$('acPwForm').hidden)$('acPw').focus()});
 $('acPwForm').addEventListener('submit',async e=>{e.preventDefault();const password=$('acPw').value;if(password.length<8){$('bkMsg').textContent='At least 8 characters.';return}
  const{error}=await sb.auth.updateUser({password});$('bkMsg').textContent=error?friendly(error):'Password saved ✓';if(!error){$('acPw').value='';$('acPwForm').hidden=true}});
