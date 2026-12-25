@@ -5,11 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Gym plan">
+<meta name="apple-mobile-web-app-title" content="StrongBy">
 <meta name="theme-color" content="#087a54">
-<title>Gym training planner</title>
+<title>StrongBy</title>
+<meta name="description" content="Pick a date. Get strong by it. A weekly plan of lifting days and real gym classes near you, with a workout log and weight tracker.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/strongby.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -142,7 +144,8 @@ try{applyTheme(localStorage.getItem('gymplanner.theme')||'emerald')}catch(e){}
 <body>
 <div id="auth" role="dialog" aria-modal="true" aria-labelledby="aTitle"><div class="box">
 <img src="icons/icon-192.png" alt="">
-<h1 id="aTitle">Gym training planner</h1>
+<h1 id="aTitle">Strong<span style="color:var(--hl)">By</span></h1>
+<p style="font-size:19px;font-weight:600;margin:4px 0 0">Pick a date. Get strong by it.</p>
 <p class="note">Sign in to see your plan. Your workouts and weigh-ins are saved to your account and sync across your devices.</p>
 <form id="aPw">
 <label for="pEmail">Email</label>
@@ -191,8 +194,8 @@ try{applyTheme(localStorage.getItem('gymplanner.theme')||'emerald')}catch(e){}
 <button class="btn ghost" id="aReqBtn" type="button" style="width:100%">Request access</button>
 </div></div>
 <header><div class="wrap">
-<h1 id="hTitle">Your gym training plan</h1>
-<p id="hSub">Enter your ZIP code, pick your gyms and goals, and get a weekly plan built from real class schedules, with Book buttons that open each class in the gym's app.</p>
+<h1 id="hTitle">Strong by…</h1>
+<p id="hSub">Pick a date and a goal. Get a weekly plan of lifting days and real classes at your gyms, with Book buttons that open each class in the gym's app.</p>
 <div class="stats" id="hStats"></div>
 </div></header>
 <nav aria-label="Sections"><div class="wrap">
@@ -591,8 +594,15 @@ const ro=new ResizeObserver(()=>drawChart(cfg(),plan(),weights()));ro.observe(sv
 
 /* ---------- header ---------- */
 const drawHead=()=>{const c=cfg();if(!c.gyms){$('hStats').innerHTML='';return}
- const p=plan();$('hTitle').textContent=p?`${c.w} → ${c.gw} lb`+(p.realistic?` by ${p.end.toLocaleDateString(undefined,{month:'short',day:'numeric'})}`:''):'Your gym training plan';
- $('hSub').textContent=`${c.days} days a week at ${c.gyms.map(g=>g.n).join(', ')}.`;
+ const p=plan(),md=d=>d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+ const goal=c.date?pd(c.date):(p?p.rEnd:null);
+ $('hTitle').textContent=goal?`Strong by ${md(goal)}`:'Strong by…';
+ const today=new Date();today.setHours(0,0,0,0);
+ const wk=goal?Math.ceil((goal-today)/6048e5):null;
+ const left=wk==null?'':wk>1?`${wk} weeks to go`:wk===1?'1 week to go':(goal>=today?'This is the week':'Goal day reached');
+ const ws=weights(),now=ws.length?ws[ws.length-1].weight:c.w;
+ const path=p?(p.realistic?`${now} → ${c.gw} lb`:`${now} → about ${Math.round(p.at(goal.getTime()))} lb by then, ${c.gw} lb by ${md(p.rEnd)}`):'';
+ $('hSub').textContent=[left,path,`${c.days} days a week at ${c.gyms.map(g=>g.n).join(', ')}`].filter(Boolean).join(' · ')+'.';
  const s=(c.week||[]).reduce((a,x)=>(a[x.t]=(a[x.t]||0)+1,a),{});
  $('hStats').innerHTML=[[(s.A||0)+(s.B||0)+(s.C||0)+'×','strength'],[(s.CLASS||0)+'×','classes'],[(s.CARDIO||0)+'×','cardio'],[p?p.rate.toFixed(1)+' lb':'—','a week']].map(([b,t])=>`<div><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join('')};
 

@@ -26,6 +26,6 @@ jobs:
         run: |
           git config user.name "schedule-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          sed -i "s/const CACHE = 'gymplan-[^']*'/const CACHE = 'gymplan-$(date +%Y%m%d)'/" sw.js
+          sed -i "s/const CACHE = '[^']*'/const CACHE = 'strongby-$(date +%Y%m%d)'/" sw.js
           git add data sw.js
           if git diff --cached --quiet; then echo "no changes"; else git commit -m "Refresh class schedules $(date +%F)"; git push; fi

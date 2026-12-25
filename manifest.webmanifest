@@ -1,7 +1,7 @@
 {
-  "name": "Gym training planner",
-  "short_name": "Gym plan",
-  "description": "A weekly gym plan built from real class schedules near you, with a lifting program, workout log and weight tracker.",
+  "name": "StrongBy",
+  "short_name": "StrongBy",
+  "description": "Pick a date. Get strong by it. A weekly plan of lifting days and real gym classes near you, with a workout log and weight tracker.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

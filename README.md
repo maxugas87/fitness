@@ -1,6 +1,6 @@
-# Gym training planner
+# StrongBy
 
-A free web app that builds a weekly gym plan from real class schedules. Enter a ZIP code and pick up to 5 nearby Crunch Fitness gyms. The app lays out lifting days, class days and rest days, and gives each class a **Book** button that opens it in the Crunch app once booking opens. It also has an editable lifting program, a workout log, a weigh-in tracker and a calorie estimate.
+**Pick a date. Get strong by it.** A free web app that builds a weekly gym plan from real class schedules. Enter a ZIP code and pick up to 5 nearby Crunch Fitness gyms. The app lays out lifting days, class days and rest days, and gives each class a **Book** button that opens it in the Crunch app once booking opens. It also has an editable lifting program, a workout log, a weigh-in tracker and a calorie estimate.
 
 - **Install:** open the site on your phone, then use Add to Home Screen (Safari share menu on iPhone, ⋮ menu in Chrome on Android). It opens full screen and works offline.
 - **Accounts:** the app is invite-only. People sign in with email and password (or an emailed link), and their plan, workouts and weigh-ins sync across devices through Supabase. Row-level security means each person can read only their own data. The database setup is in `supabase/migrations/`.
