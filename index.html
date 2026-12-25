@@ -105,18 +105,48 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visib
 .install{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
 .install ol{margin:8px 0 0;padding-left:20px}.install li{margin:6px 0}
 [hidden]{display:none!important}
+#auth{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto}
+#auth .box{width:100%;max-width:380px}
+#auth img{width:72px;height:72px;border-radius:18px;display:block;margin-bottom:18px}
+#auth h1{font-size:30px;line-height:1.1;margin:0 0 6px}
+#auth label{display:block;font-weight:600;margin:16px 0 6px}
+#auth .btn{width:100%;margin-top:14px}
+#auth .link{background:none;border:0;color:var(--ink);text-decoration:underline;font:inherit;padding:12px 0;cursor:pointer}
+#aCode{letter-spacing:.4em;font-size:22px;text-align:center}
+#aMsg{min-height:1.5em;margin-top:12px;font-weight:600}
+#aMsg.err{color:light-dark(#b3261e,#ff8a80)}
+.acct{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 footer{padding:24px 0 40px;font-size:13px;color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
+<div id="auth" role="dialog" aria-modal="true" aria-labelledby="aTitle"><div class="box">
+<img src="icons/icon-192.png" alt="">
+<h1 id="aTitle">Gym training planner</h1>
+<p class="note">Sign in to see your plan. Your workouts and weigh-ins are saved to your account and sync across your devices.</p>
+<form id="aStep1">
+<label for="aEmail">Email</label>
+<input id="aEmail" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com">
+<button class="btn" id="aSend" type="submit">Email me a sign-in code</button>
+</form>
+<form id="aStep2" hidden>
+<p>We sent a 6-digit code to <b id="aTo"></b>. It can take a minute, so check spam too.</p>
+<label for="aCode">Code</label>
+<input id="aCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required>
+<button class="btn" id="aVerify" type="submit">Sign in</button>
+<button class="link" id="aBack" type="button">Use a different email</button>
+</form>
+<p id="aMsg" role="status" aria-live="polite"></p>
+<p class="note">This app is invite-only. If your email isn't on the list, ask the person who shared it with you.</p>
+</div></div>
 <header><div class="wrap">
 <h1 id="hTitle">Your gym training plan</h1>
 <p id="hSub">Enter your ZIP code, pick your gyms and goals, and get a weekly plan built from real class schedules, with Book buttons that open each class in the gym's app.</p>
 <div class="stats" id="hStats"></div>
 </div></header>
 <nav aria-label="Sections"><div class="wrap">
-<a href="#setup">Setup</a><a href="#plan">My week</a><a href="#book">Book classes</a><a href="#log">Log</a><a href="#program">Lifting program</a><a href="#progress">Weight path</a><a href="#install">Install &amp; backup</a>
+<a href="#setup">Setup</a><a href="#plan">My week</a><a href="#book">Book classes</a><a href="#log">Log</a><a href="#program">Lifting program</a><a href="#progress">Weight path</a><a href="#install">Install &amp; account</a>
 </div></nav>
 <main>
 <div class="wrap" style="padding-top:16px"><div id="store" class="banner" hidden></div></div>
@@ -242,12 +272,13 @@ footer{padding:24px 0 40px;font-size:13px;color:var(--mute)}
 <div class="card"><h3>iPhone or iPad</h3><ol><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (square with an arrow).</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol></div>
 <div class="card"><h3>Android</h3><ol><li>Open this page in <b>Chrome</b>.</li><li>Tap the <b>⋮</b> menu.</li><li>Tap <b>Add to Home screen</b> (or <b>Install</b>), then <b>Add</b>.</li></ol></div>
 </div>
-<div class="card" style="margin-top:14px"><h3>Your data stays on this phone</h3><p>Your plan, workouts and weigh-ins are saved only in this browser on this device. Nobody else can see them, and that includes whoever shared this app with you. If you delete the app, clear Safari or Chrome data, or switch phones, they are gone, so download a backup now and then. To move to a new phone, restore that file there.</p>
-<p><button class="btn" id="bkSave" type="button">Download backup</button> <label class="btn ghost" style="cursor:pointer">Restore from backup<input type="file" id="bkFile" accept="application/json,.json" hidden></label> <span class="note" id="bkMsg"></span></p></div>
+<div class="card" style="margin-top:14px"><h3>Your account</h3><p>Signed in as <b id="acEmail"></b>. Your plan, workouts and weigh-ins are saved to your account, and only you can see them. If you're offline, changes are kept on this device and sent when you're back online. <span id="acSync" class="note"></span></p>
+<div class="acct"><button class="btn ghost" id="acOut" type="button">Sign out</button> <button class="btn ghost" id="bkSave" type="button">Download backup</button> <label class="btn ghost" style="cursor:pointer">Restore from backup<input type="file" id="bkFile" accept="application/json,.json" hidden></label> <span class="note" id="bkMsg"></span></div></div>
 </div></section>
 </main>
 <footer><div class="wrap">Class schedules come from Crunch Fitness's public website and refresh weekly; check the Crunch app for live spots. Not affiliated with or endorsed by Crunch Fitness. Weight and calorie figures are estimates, not medical advice.</div></footer>
 
+<script src="vendor/supabase-js-2.121.0.js"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -276,23 +307,46 @@ const DEFAULT_PROG={
 };
 const LAYOUT={3:['A','REST','CLASS','REST','B','REST','REST'],4:['A','CLASS','REST','B','REST','CLASS','REST'],5:['A','CLASS','B','CLASS','C','REST','REST'],6:['A','CLASS','B','CLASS','C','CARDIO','REST']};
 
-/* ---------- storage: this device ---------- */
-const LKEY='gymplanner.v1';
-const S={cbs:{},cache:{settings:null,workouts:{},days:{}},
- local(){try{return JSON.parse(localStorage.getItem(LKEY))||{}}catch(e){return{}}},
- saveLocal(d){try{localStorage.setItem(LKEY,JSON.stringify(d));return true}catch(e){return false}},
+/* ---------- storage: your account, with a copy on this device ---------- */
+const SB_URL='https://rafyyagqkawpnbsfrapn.supabase.co',SB_KEY='sb_publishable_6YzjMBkvNGW5eOJZCPdf1Q_s-vwybNx';
+const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'gymplanner.auth'}});
+const OLDKEY='gymplanner.v1';
+const S={uid:null,cbs:{},cache:{settings:null,workouts:{},days:{}},
+ get LKEY(){return 'gymplanner.u.'+this.uid},get QKEY(){return 'gymplanner.q.'+this.uid},
+ local(){try{return JSON.parse(localStorage.getItem(this.LKEY))||{}}catch(e){return{}}},
+ saveLocal(d){try{localStorage.setItem(this.LKEY,JSON.stringify(d));return true}catch(e){return false}},
+ queue(){try{return JSON.parse(localStorage.getItem(this.QKEY))||[]}catch(e){return[]}},
+ saveQueue(q){try{localStorage.setItem(this.QKEY,JSON.stringify(q))}catch(e){}this.status()},
+ status(){const n=this.queue().length;const el=$('acSync');if(el)el.textContent=n?n+' change'+(n>1?'s':'')+' waiting to sync.':'All changes synced ✓'},
  emit(k){(this.cbs[k]||[]).forEach(f=>f(this.cache[k]))},
  on(k,f){(this.cbs[k]??=[]).push(f);f(this.cache[k])},
- async set(k,id,obj){
-  const d=this.local();if(k==='settings')d.settings=obj;else(d[k]??={})[id]=obj;
-  if(!this.saveLocal(d))throw new Error('This browser blocks saving');
-  if(k==='settings')this.cache.settings=obj;else this.cache[k]={...this.cache[k],[id]:obj};this.emit(k)},
- async del(k,id){const d=this.local();if(d[k])delete d[k][id];this.saveLocal(d);const c={...this.cache[k]};delete c[id];this.cache[k]=c;this.emit(k)},
+ apply(k,id,obj){const d=this.local();if(k==='settings'){d.settings=obj;this.cache.settings=obj}else{d[k]??={};const c={...this.cache[k]};if(obj===null){delete d[k][id];delete c[id]}else{d[k][id]=obj;c[id]=obj}this.cache[k]=c}if(!this.saveLocal(d))throw new Error('This browser blocks saving');this.emit(k)},
+ async push(op){const r=op.obj===null?await sb.from('plan_docs').delete().match({user_id:this.uid,kind:op.k,doc_id:op.id}):await sb.from('plan_docs').upsert({user_id:this.uid,kind:op.k,doc_id:op.id,data:op.obj,updated_at:new Date().toISOString()});if(r.error)throw r.error},
+ async flush(){let q=this.queue();while(q.length){try{await this.push(q[0])}catch(e){if(e?.code==='42501'||/row-level security/i.test(e?.message||'')){banner('Your account no longer has access, so changes stay on this device. Ask the app owner.',false);return}return}q=this.queue().slice(1);this.saveQueue(q)}this.status()},
+ async write(k,id,obj){this.apply(k,id,obj);const q=this.queue().filter(o=>!(o.k===k&&o.id===id));q.push({k,id,obj});this.saveQueue(q);await this.flush()},
+ async set(k,id,obj){await this.write(k,k==='settings'?'settings':id,obj)},
+ async del(k,id){await this.write(k,id,null)},
  loadLocal(){const d=this.local();this.cache={settings:d.settings||null,workouts:d.workouts||{},days:d.days||{}};['settings','workouts','days'].forEach(k=>this.emit(k))},
- async init(){this.loadLocal();navigator.storage?.persist?.().catch(()=>{})}};
+ async pull(){const{data,error}=await sb.from('plan_docs').select('kind,doc_id,data');if(error)throw error;
+  const d={settings:null,workouts:{},days:{}};for(const r of data){if(r.kind==='settings')d.settings=r.data;else if(d[r.kind])d[r.kind][r.doc_id]=r.data}
+  for(const o of this.queue()){if(o.k==='settings')d.settings=o.obj;else if(o.obj===null)delete d[o.k][o.id];else d[o.k][o.id]=o.obj}
+  return{d,empty:!data.length}},
+ async init(uid){this.uid=uid;this.loadLocal();this.status();navigator.storage?.persist?.().catch(()=>{});
+  await this.flush();
+  try{const{d,empty}=await this.pull();
+   const old=(()=>{try{return JSON.parse(localStorage.getItem(OLDKEY))||null}catch(e){return null}})();
+   if(empty&&old&&(old.settings||Object.keys(old.workouts||{}).length||Object.keys(old.days||{}).length)){
+    const q=[];if(old.settings)q.push({k:'settings',id:'settings',obj:old.settings});for(const k of['workouts','days'])for(const[id,o]of Object.entries(old[k]||{}))q.push({k,id,obj:o});
+    this.saveQueue(q);this.saveLocal({settings:old.settings||null,workouts:old.workouts||{},days:old.days||{}});this.loadLocal();await this.flush();
+    if(!this.queue().length){localStorage.removeItem(OLDKEY);banner('Your plan from this device was moved into your account ✓',true)}
+   }else{this.saveLocal(d);this.loadLocal()}
+  }catch(e){banner('Offline: showing the copy saved on this device.',false)}
+ }};
+addEventListener('online',()=>S.uid&&S.flush());
+const banner=(t,ok)=>{const b=$('store');b.hidden=!t;b.textContent=t||'';b.classList.toggle('ok',!!ok)};
 /* backup: download / restore everything as one file */
-const doBackup=()=>{const d=S.local();d.app='gymplanner';d.saved=new Date().toISOString();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.download='gym-plan-backup-'+ymd(new Date())+'.json';document.body.append(a);a.click();a.remove();$('bkMsg').textContent='Backup downloaded ✓'};
-const doRestore=async f=>{try{const d=JSON.parse(await f.text());if(!d||typeof d!=='object'||!('settings'in d||'workouts'in d||'days'in d))throw new Error('not a backup file');const o={settings:d.settings&&typeof d.settings==='object'?d.settings:null,workouts:d.workouts&&typeof d.workouts==='object'?d.workouts:{},days:d.days&&typeof d.days==='object'?d.days:{}};if(!S.saveLocal(o))throw new Error('this browser blocks saving');S.loadLocal();$('bkMsg').textContent='Restored ✓'}catch(e){$('bkMsg').textContent='Could not restore: '+(e?.message||'error')}};
+const doBackup=()=>{const d={...S.local()};d.app='gymplanner';d.saved=new Date().toISOString();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.download='gym-plan-backup-'+ymd(new Date())+'.json';document.body.append(a);a.click();a.remove();$('bkMsg').textContent='Backup downloaded ✓'};
+const doRestore=async f=>{try{const d=JSON.parse(await f.text());if(!d||typeof d!=='object'||!('settings'in d||'workouts'in d||'days'in d))throw new Error('not a backup file');const o={settings:d.settings&&typeof d.settings==='object'?d.settings:null,workouts:d.workouts&&typeof d.workouts==='object'?d.workouts:{},days:d.days&&typeof d.days==='object'?d.days:{}};$('bkMsg').textContent='Restoring…';if(o.settings)await S.set('settings','settings',o.settings);for(const k of['workouts','days'])for(const[id,v]of Object.entries(o[k]))await S.set(k,id,v);$('bkMsg').textContent='Restored ✓'}catch(e){$('bkMsg').textContent='Could not restore: '+(e?.message||'error')}};
 
 /* ---------- state ---------- */
 let settings=null,gymsAll=null,found=[],classes={},club='all';
@@ -502,10 +556,35 @@ const start=async data=>{
   if(!progDraft||!touched){progDraft=null;drawProg()}drawTypes();if(!touched)drawWorkout();all();if(!s&&location.hash!=='#setup')$('setup').scrollIntoView()});
  S.on('workouts',w=>{wos=w||{};if(!touched)drawWorkout();drawHist();drawProgress()});
  S.on('days',d=>{days=d||{};const a=document.activeElement;if(!a||!a.id||!a.id.startsWith('d'))fillDay();drawProgress()});
- S.init();
+ S.init(USER.id);
  setInterval(()=>{drawWeek();drawBook()},60000);
 };
-start({});
+/* ---------- sign-in ---------- */
+let USER=null,started=false;
+const aMsg=(t,err)=>{$('aMsg').textContent=t||'';$('aMsg').classList.toggle('err',!!err)};
+const friendly=e=>{const m=(e?.message||String(e||'')).toLowerCase();
+ if(m.includes('database error')||m.includes('invite list')||m.includes('signups not allowed')||m.includes('not allowed for otp'))return"This email isn't on the invite list. Ask the person who shared the app to add you.";
+ if(m.includes('email address not authorized'))return"The app can't send email to this address yet. The app owner needs to finish setting up email sending.";
+ if(m.includes('rate limit')||m.includes('too many')||e?.status===429)return'Too many codes were requested. Wait a few minutes and try again.';
+ if(m.includes('expired')||m.includes('invalid'))return'That code is wrong or has expired. Check it, or ask for a new one.';
+ if(m.includes('fetch')||m.includes('network'))return"Can't reach the server. Check your connection.";
+ return'Something went wrong: '+(e?.message||'try again')};
+const showApp=u=>{USER=u;$('auth').hidden=true;$('acEmail').textContent=u.email||'';if(!started){started=true;start({})}};
+const showLogin=()=>{$('auth').hidden=false;$('aStep1').hidden=false;$('aStep2').hidden=true;setTimeout(()=>$('aEmail').focus(),50)};
+$('aStep1').addEventListener('submit',async e=>{e.preventDefault();const email=$('aEmail').value.trim().toLowerCase();if(!email)return;
+ $('aSend').disabled=true;aMsg('Sending…');
+ const{error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
+ $('aSend').disabled=false;if(error){aMsg(friendly(error),true);return}
+ $('aTo').textContent=email;$('aStep1').hidden=true;$('aStep2').hidden=false;aMsg('');$('aCode').value='';$('aCode').focus()});
+$('aStep2').addEventListener('submit',async e=>{e.preventDefault();const token=$('aCode').value.replace(/\D/g,'');
+ $('aVerify').disabled=true;aMsg('Checking…');
+ const{data,error}=await sb.auth.verifyOtp({email:$('aTo').textContent,token,type:'email'});
+ $('aVerify').disabled=false;if(error){aMsg(friendly(error),true);return}aMsg('');if(data?.user)showApp(data.user)});
+$('aBack').addEventListener('click',()=>{aMsg('');$('aStep2').hidden=true;$('aStep1').hidden=false;$('aEmail').focus()});
+$('acOut').addEventListener('click',async()=>{if(S.queue().length&&!confirm('Some changes have not synced yet and will be lost. Sign out anyway?'))return;
+ const uid=S.uid;await sb.auth.signOut().catch(()=>{});if(uid){localStorage.removeItem('gymplanner.u.'+uid);localStorage.removeItem('gymplanner.q.'+uid)}location.reload()});
+sb.auth.getSession().then(({data})=>{const u=data?.session?.user;u?showApp(u):showLogin()}).catch(showLogin);
+sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_OUT'&&started)location.reload()});
 $('bkSave').addEventListener('click',doBackup);
 $('bkFile').addEventListener('change',e=>{const f=e.target.files?.[0];if(f)doRestore(f);e.target.value=''});
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
