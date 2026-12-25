@@ -38,6 +38,8 @@ nav a:hover,nav a:focus-visible{background:var(--card);outline:2px solid var(--h
 section{padding:30px 0;border-bottom:1px solid var(--line)}
 .lead{color:var(--mute);max-width:70ch;margin:-4px 0 16px}
 .msg{font-size:14px;color:var(--mute)}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;max-width:560px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.25);font-size:15px;line-height:1.4}
+#toast[hidden]{display:none}#toast span{flex:1}#toast button{background:none;border:1.5px solid currentColor;color:inherit;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
 .note{font-size:13px;color:var(--mute);margin-top:10px}
 .banner{border-radius:10px;padding:10px 14px;margin:0 0 14px;font-weight:600;background:var(--card);border-left:6px solid var(--hl)}
 .banner.ok{border-left-color:var(--deep)}
@@ -337,6 +339,7 @@ try{applyTheme(localStorage.getItem('gymplanner.theme')||'emerald')}catch(e){}
 <div class="acct"><button class="btn ghost" id="acPwBtn" type="button">Set or change password</button> <button class="btn ghost" id="acOut" type="button">Sign out</button> <button class="btn ghost" id="bkSave" type="button">Download backup</button> <label class="btn ghost" style="cursor:pointer">Restore from backup<input type="file" id="bkFile" accept="application/json,.json" hidden></label> <span class="note" id="bkMsg"></span></div></div>
 </div></section>
 </main>
+<div id="toast" role="status" aria-live="polite" hidden><span id="toastMsg"></span><button id="toastUndo" type="button">Undo</button></div>
 <footer><div class="wrap">Class schedules come from Crunch Fitness's public website and refresh weekly; check the Crunch app for live spots. Not affiliated with or endorsed by Crunch Fitness. Weight and calorie figures are estimates, not medical advice.</div></footer>
 
 <script src="vendor/supabase-js-2.121.0.js"></script>
@@ -449,7 +452,7 @@ $('sSave').addEventListener('click',async()=>{
  if(!s.gyms.length){$('sMsg').textContent='Find and tick at least one gym first.';return}
  if(!s.am&&!s.mid&&!s.pm){$('sMsg').textContent='Pick at least one time of day.';return}
  $('sSave').disabled=true;$('sMsg').textContent='Building your plan…';
- try{await loadClasses(s.gyms);s.week=buildWeek(s);s.prog=cfg().prog||null;s.theme=cfg().theme||curTheme();const o=cfg();s.startDate=(o.startDate&&o.w===s.w)?o.startDate:ymd(new Date());await S.set('settings','settings',s);$('sMsg').textContent='Plan built ✓';location.hash='plan';document.getElementById('plan').scrollIntoView()}
+ try{await loadClasses(s.gyms);const o=cfg();s.week=keepPicks(s,o.week);s.prog=o.prog||null;s.theme=o.theme||curTheme();s.startDate=(o.startDate&&o.w===s.w)?o.startDate:ymd(new Date());await saveWeek(s,o.week);$('sMsg').textContent='Plan built ✓';location.hash='plan';document.getElementById('plan').scrollIntoView()}
  catch(e){$('sMsg').textContent='Not saved: '+(e?.message||'try again')}
  $('sSave').disabled=false;
 });
@@ -472,6 +475,15 @@ const pickFor=(c,d,kind)=>{const o=options(c,d,kind);if(!o.length)return null;co
  const want=kind==='CARDIO'?['Ride','Cardio','HIIT']:c.goal==='end'?['Ride','HIIT','Cardio']:c.goal==='str'?['Strength','HIIT']:c.goal==='fat'?['HIIT','Ride','Boxing','Cardio']:['HIIT','Mind body','Ride'];
  const score=x=>(c.cats.includes(x.cat)?0:20)+(want.includes(x.cat)?want.indexOf(x.cat):10)+gOrder.indexOf(x.g)*5;
  const best=o.sort((a,b)=>score(a)-score(b))[0];return{g:best.g,n:best.n,h:best.h}};
+const keepPicks=(c,old)=>{const w=buildWeek(c);if(!Array.isArray(old))return w;
+ return w.map((x,d)=>{const o=old[d];if(o&&o.t===x.t&&o.pick&&options(c,d,x.t).some(v=>v.g===o.pick.g&&v.n===o.pick.n&&v.h===o.pick.h))return{...x,pick:o.pick};return x})};
+const pickName=(p,c)=>p?`${tm('2000-01-01T'+p.h)} ${p.n}`+(((c||cfg()).gyms||[]).length>1?' at '+(((c||cfg()).gyms||[]).find(g=>g.id===p.g)?.n||''):''):'';
+const weekDiff=(a,b,c)=>(b||[]).map((x,d)=>{const o=a?.[d];if(o&&o.t===x.t&&JSON.stringify(o.pick||null)===JSON.stringify(x.pick||null))return null;
+ const f=v=>!v?'nothing':v.pick?pickName(v.pick,c):v.t==='REST'?'Rest':TN(v.t);return`${DAYS[d]}: ${f(o)} → ${f(x)}`}).filter(Boolean);
+let toastT=null;
+const toast=(msg,undo)=>{clearTimeout(toastT);$('toastMsg').textContent=msg;$('toastUndo').hidden=!undo;$('toastUndo').onclick=undo?async()=>{$('toast').hidden=true;try{await undo()}catch(e){toast('Could not undo: '+(e?.message||e))}}:null;$('toast').hidden=false;toastT=setTimeout(()=>{$('toast').hidden=true},undo?12000:4000)};
+const saveWeek=async(c,prev)=>{await S.set('settings','settings',c);const d=weekDiff(prev,c.week,c);
+ if(prev&&d.length)toast('Plan changed: '+d.join(' · '),async()=>{await S.set('settings','settings',{...cfg(),week:prev});toast('Change undone ✓')})};
 const buildWeek=c=>{let L=[...LAYOUT[c.days]||LAYOUT[4]];if(c.goal==='str'&&c.days===4)L=['A','CLASS','REST','B','REST','C','REST'];
  return L.map((t,d)=>({t,pick:t==='CLASS'||t==='CARDIO'?pickFor(c,d,t):null}))};
 const nextOf=(c,p,d)=>{const n=Date.now()/1000;return allItems(c).filter(i=>i.g===p.g&&i.n===p.n&&hm(i.s)===p.h&&wd(i.s)===d&&i.t>n).sort((a,b)=>a.t-b.t)[0]};
@@ -494,8 +506,8 @@ const drawWeek=()=>{
 $('weekGrid').addEventListener('change',async e=>{const el=e.target.closest('[data-day]');if(!el)return;const c={...cfg()},d=+el.dataset.day,w=c.week.map(x=>({...x}));
  if(el.dataset.f==='t'){w[d].t=el.value;w[d].pick=el.value==='CLASS'||el.value==='CARDIO'?pickFor(c,d,el.value):null}
  else{const[g,n,h]=[el.value.split('|')[0],el.value.split('|').slice(1,-1).join('|'),el.value.split('|').pop()];w[d].pick=el.value?{g:+g,n,h}:null}
- c.week=w;try{await S.set('settings','settings',c);$('planMsg').textContent='Saved ✓'}catch(err){$('planMsg').textContent='Not saved: '+(err?.message||'error')}});
-$('rebuild').addEventListener('click',async()=>{const c={...cfg()};if(!c.gyms)return;c.week=buildWeek(c);try{await S.set('settings','settings',c);$('planMsg').textContent='Rebuilt ✓'}catch(e){$('planMsg').textContent='Not saved'}});
+ const prev=cfg().week;c.week=w;try{await saveWeek(c,prev);$('planMsg').textContent='Saved ✓'}catch(err){$('planMsg').textContent='Not saved: '+(err?.message||'error')}});
+$('rebuild').addEventListener('click',async()=>{const c={...cfg()};if(!c.gyms)return;const prev=c.week;c.week=buildWeek(c);try{await saveWeek(c,prev);$('planMsg').textContent='Rebuilt ✓'}catch(e){$('planMsg').textContent='Not saved'}});
 
 /* ---------- book list ---------- */
 const drawBook=()=>{const c=cfg();if(!c.gyms){$('bFilter').innerHTML='';$('bList').innerHTML='';return}
