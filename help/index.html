@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#087a54">
+<title>Help · StrongBy</title>
+<meta name="description" content="Answers to common questions about StrongBy: signing in, building your plan, booking classes and reminders.">
+<link rel="icon" href="../icons/strongby.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<script>
+(function(){var T={emerald:['#087a54','#fff','light-dark(#087a54,#34d399)'],cobalt:['#2b59e6','#fff','light-dark(#2b59e6,#8aa6ff)'],lime:['#c6f135','#101214','light-dark(#4d7c0f,#c6f135)'],teal:['#0e7490','#fff','light-dark(#0e7490,#22d3ee)'],grape:['#6d28d9','#fff','light-dark(#6d28d9,#b49cff)'],graphite:['#33383f','#fff','light-dark(#33383f,#cbd5e1)']};
+try{var t=T[localStorage.getItem('gymplanner.theme')]||T.emerald,s=document.documentElement.style;s.setProperty('--hot',t[0]);s.setProperty('--on-hot',t[1]);s.setProperty('--hl',t[2]);document.querySelector('meta[name=theme-color]').content=t[0]}catch(e){}})();
+</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#15171a,#eceef0);--mute:light-dark(#5b6168,#a3a9b0);--line:light-dark(#e3e5e8,#2a2e33);--hot:#087a54;--on-hot:#fff;--hl:light-dark(#087a54,#34d399);--card:light-dark(#f5f6f7,#1b1e22)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Archivo,system-ui,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:0 clamp(16px,4vw,32px)}
+header{background:var(--hot);color:var(--on-hot);padding:max(18px,env(safe-area-inset-top)) 0 26px}
+.back{display:inline-flex;align-items:center;gap:6px;color:inherit;text-decoration:none;font-weight:700;padding:8px 14px;margin-left:-14px;border-radius:10px}
+.back:hover,.back:focus-visible{outline:2px solid currentColor}
+h1{font-size:clamp(30px,6vw,44px);font-weight:800;line-height:1.1;margin:10px 0 6px}
+header p{margin:0;font-size:17px;max-width:60ch}
+.search{margin:22px 0 6px}
+.search input{width:100%;font:inherit;font-size:17px;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.search input:focus{outline:3px solid var(--hl);outline-offset:1px}
+h2{font-size:22px;font-weight:800;margin:30px 0 8px}
+details{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;padding:15px 34px 15px 0;font-weight:700;font-size:17px;position:relative}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'+';position:absolute;right:4px;top:12px;font-size:24px;font-weight:400;color:var(--hl)}
+details[open] summary::after{content:'−'}
+summary:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:6px}
+.a{padding:0 0 16px;color:var(--ink)}
+.a p{margin:0 0 10px}.a ol,.a ul{margin:0 0 10px;padding-left:22px}
+.a li{margin:4px 0}
+a{color:var(--hl)}
+.none{color:var(--mute);display:none;padding:14px 0}
+footer{margin:40px 0;color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<a class="back" href="../">← Back to StrongBy</a>
+<h1>Help</h1>
+<p>Quick answers about signing in, your plan, booking classes and reminders.</p>
+</div></header>
+<main class="wrap">
+<div class="search"><label for="q" style="position:absolute;left:-9999px">Search help</label><input id="q" type="search" placeholder="Search, e.g. password, reminders, book" autocomplete="off"></div>
+<p class="none" id="none">No answers match that. Try another word.</p>
+
+<h2>Getting started</h2>
+<details><summary>What is StrongBy?</summary><div class="a">
+<p>StrongBy builds a weekly plan around a goal date: lifting days, real group classes at your Crunch Fitness gyms, cardio and rest. It shows when booking opens for each class, can remind you, and tracks your workouts and weigh-ins.</p>
+<p>StrongBy is free and not affiliated with or endorsed by Crunch Fitness.</p></div></details>
+<details><summary>How do I get access?</summary><div class="a">
+<p>StrongBy is invite-only for now. Either:</p>
+<ul><li><b>Use an invite link</b> someone texted you. It opens StrongBy with "You're invited". Tap <b>Create account</b>.</li>
+<li><b>Tap Request access</b> on the sign-in screen and leave your name and email. Once you're approved, come back and tap <b>New here? Create an account</b>.</li></ul></div></details>
+<details><summary>"This invite link has expired or has been used up"</summary><div class="a">
+<p>Each invite link works for a limited number of people and a limited time. Ask whoever sent it for a new one, or tap <b>Request access</b>.</p></div></details>
+<details><summary>"This email isn't on the invite list yet"</summary><div class="a">
+<p>You're signing up with an email that hasn't been invited. Check for a typo, open the invite link again so StrongBy remembers it, or tap <b>Request access</b>.</p></div></details>
+<details><summary>How do I put StrongBy on my Home Screen?</summary><div class="a">
+<p><b>iPhone or iPad:</b> open <b>strongby.app</b> in Safari, tap the <b>Share</b> button (square with an arrow), then <b>Add to Home Screen</b>.</p>
+<p><b>Android:</b> open strongby.app in Chrome, tap the <b>⋮</b> menu, then <b>Install app</b> or <b>Add to Home screen</b>.</p>
+<p>From then on, open StrongBy from its icon. It works like an app, including offline.</p></div></details>
+
+<h2>Signing in</h2>
+<details><summary>I forgot my password</summary><div class="a">
+<p>On the sign-in screen, type your email and tap <b>Forgot password?</b>. Open the email from <b>StrongBy</b> on the same phone and tap the button to choose a new password. Check Spam or Promotions if you don't see it within a few minutes.</p></div></details>
+<details><summary>"That link has expired or was already used"</summary><div class="a">
+<p>Each email link works once and for about an hour. Some email apps open links on their own to scan them, which can use the link up before you tap it. Ask for a new one: <b>Forgot password?</b> or <b>Email me a sign-in link instead</b>.</p></div></details>
+<details><summary>Can I use StrongBy on more than one device?</summary><div class="a">
+<p>Yes. Sign in with the same email on each device and your plan, workouts and weigh-ins sync. Reminders are turned on separately on each phone.</p></div></details>
+<details><summary>I installed StrongBy again and it asks me to sign in</summary><div class="a">
+<p>That's expected. Each install keeps its own sign-in. Sign in once and everything from your account comes back.</p></div></details>
+
+<h2>Your plan</h2>
+<details><summary>How do I set up my plan?</summary><div class="a">
+<ol><li>Go to <b>Setup</b> and enter your ZIP code. Choose up to 5 nearby gyms.</li>
+<li>Enter your current weight, goal weight and goal date, how many days a week you'll train, and when you can go.</li>
+<li>Tap <b>Build my plan</b>. Your week appears in <b>My week</b>.</li></ol></div></details>
+<details><summary>How do I change a class or a day?</summary><div class="a">
+<p>In <b>My week</b>, use the menus on each day: change the day type (strength, class, cardio, rest) or choose a different class. A notice at the bottom shows what changed, with <b>Undo</b>.</p></div></details>
+<details><summary>Will saving Setup again change the classes I picked?</summary><div class="a">
+<p>No. <b>Build my plan</b> keeps the classes you chose, as long as they still fit your days and times. Only <b>Rebuild the week from my settings</b> starts over, and it shows what changed so you can undo it.</p></div></details>
+<details><summary>Why does my header say a different weight for my goal date?</summary><div class="a">
+<p>StrongBy plans a pace you can keep without losing much muscle, about 0.75% of body weight a week. If your date needs a faster pace, the header shows where that pace gets you by your date and when you'd reach your goal weight. Weight and calorie figures are estimates, not medical advice.</p></div></details>
+<details><summary>Can I change the app's color?</summary><div class="a">
+<p>Yes. Go to <b>Install &amp; account → App color</b>. Your choice is saved to your account.</p></div></details>
+
+<h2>Booking classes</h2>
+<details><summary>When does the Book button appear?</summary><div class="a">
+<p>Crunch opens booking 22 hours before each class. Until then StrongBy shows when booking opens. After that, a <b>Book</b> button appears.</p></div></details>
+<details><summary>Does StrongBy book the class for me?</summary><div class="a">
+<p>No. <b>Book</b> opens that exact class in the Crunch app, where you finish booking. StrongBy never asks for your Crunch password.</p></div></details>
+<details><summary>Can StrongBy show how many spots are left?</summary><div class="a">
+<p>No. Check spots in the Crunch app after tapping <b>Book</b>.</p></div></details>
+<details><summary>A class is missing or has the wrong time</summary><div class="a">
+<p>Schedules come from Crunch's public website and refresh every Sunday, covering about the next 10 days. If your gym changed something during the week, the Crunch app has the latest.</p></div></details>
+
+<h2>Reminders</h2>
+<details><summary>How do I turn on booking reminders?</summary><div class="a">
+<ol><li>On iPhone, open StrongBy <b>from the Home Screen icon</b>. iPhone only allows notifications for apps added to the Home Screen.</li>
+<li>Go to <b>Install &amp; account → Booking reminders</b> and tap <b>Turn on reminders</b>, then <b>Allow</b>.</li>
+<li>Tap <b>Send a test</b>. It should arrive within about a minute.</li></ol></div></details>
+<details><summary>Which classes do I get reminders for?</summary><div class="a">
+<p>Only the classes in your weekly plan, the ones marked "In your plan" on Book classes. Each reminder comes when booking opens, 22 hours before class. Tap it to book.</p></div></details>
+<details><summary>I didn't get a reminder</summary><div class="a">
+<ul><li><b>Do Not Disturb or another Focus</b> hides notifications. Add StrongBy as an allowed app: <b>Settings → Focus → Do Not Disturb → Apps</b>.</li>
+<li>Check <b>Settings → Notifications → StrongBy</b>: notifications, banners and sound on, and StrongBy not in Scheduled Summary.</li>
+<li>A notification you tapped no longer shows in Notification Center.</li>
+<li>Open StrongBy at least once a week. Reminders are scheduled from the app, about 10 days ahead.</li>
+<li>If booking for a class was already open when you added it to your plan, there's no reminder for it. Book it now.</li></ul></div></details>
+<details><summary>How do I turn reminders off?</summary><div class="a">
+<p>Go to <b>Install &amp; account → Booking reminders → Turn off reminders</b>, or turn off notifications for StrongBy in your phone's settings.</p></div></details>
+
+<h2>Your data</h2>
+<details><summary>Who can see my data?</summary><div class="a">
+<p>Only you. Your plan, workouts and weigh-ins are stored in your account and locked to it. Nobody else using StrongBy can see them.</p></div></details>
+<details><summary>Does StrongBy work offline?</summary><div class="a">
+<p>Yes. You can view your plan and log workouts offline. Changes are kept on your phone and sync when you're back online.</p></div></details>
+<details><summary>How do I back up or move my data?</summary><div class="a">
+<p>Go to <b>Install &amp; account → Download backup</b> to save a file. Use <b>Restore from backup</b> to load it, for example from an older copy of the app.</p></div></details>
+<details><summary>How do I delete my account?</summary><div class="a">
+<p>Email <a href="mailto:hello@strongby.app">hello@strongby.app</a> from the address you signed up with, and your account and everything in it will be deleted.</p></div></details>
+
+<footer>Still stuck? Email <a href="mailto:hello@strongby.app">hello@strongby.app</a>.<br>StrongBy is not affiliated with or endorsed by Crunch Fitness.</footer>
+</main>
+<script>
+const q=document.getElementById('q'),items=[...document.querySelectorAll('details')],heads=[...document.querySelectorAll('main h2')];
+q.addEventListener('input',()=>{const t=q.value.trim().toLowerCase();let any=false;
+ items.forEach(d=>{const hit=!t||d.textContent.toLowerCase().includes(t);d.hidden=!hit;d.open=!!t&&hit;any=any||hit});
+ heads.forEach(h=>{let n=h.nextElementSibling,vis=false;while(n&&n.tagName==='DETAILS'){if(!n.hidden)vis=true;n=n.nextElementSibling}h.hidden=!vis});
+ document.getElementById('none').style.display=any?'none':'block'});
+if(location.hash){const d=document.getElementById(location.hash.slice(1));if(d&&d.tagName==='DETAILS')d.open=true}
+</script>
+</body>
+</html>
