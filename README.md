@@ -26,3 +26,11 @@ Built switched off. Run these in the Supabase SQL editor:
 - `select * from private.promo_draw();` draws the winners once, after the end date. Save the output.
 
 Rules: `/rules/`. Entries count only friends who join with a personal link **and** log a workout before the end date.
+
+## Owner hub: strongby.app/admin/
+
+Overview, people and access requests, invite links, the giveaway (on/off, entries, free entries, the one-time drawing), reminder delivery and a log of changes made in the hub.
+
+- Only accounts in `private.admins` can use it, and only after entering a code from an authenticator app (checked on the server: `aal2`). The first visit walks through setting that up.
+- Add another admin: `insert into private.admins (user_id) values ('<auth user id>');`
+- Lost the authenticator? In the SQL editor: `delete from auth.mfa_factors where user_id = '<your auth user id>';` then visit the hub again to set it up fresh.

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://rafyyagqkawpnbsfrapn.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0c3a2f">
+<title>Hub · StrongBy</title>
+<link rel="icon" href="../icons/strongby.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f6,#0f1113);--panel:light-dark(#fff,#191c20);--ink:light-dark(#15171a,#eceef0);--mute:light-dark(#5b6168,#a3a9b0);--line:light-dark(#e3e5e8,#2a2e33);--hot:#087a54;--hl:light-dark(#087a54,#34d399);--deep:#0c3a2f;--bad:light-dark(#b42318,#ff8a80);--warn:light-dark(#8a5a00,#ffcc66)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Archivo,system-ui,sans-serif}
+header{background:var(--deep);color:#fff;padding:max(14px,env(safe-area-inset-top)) 0 0}
+.wrap{max-width:1100px;margin:0 auto;padding:0 clamp(14px,3vw,28px)}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:12px}
+.top h1{font-size:22px;margin:0;font-weight:800;flex:1}.top h1 span{color:#c6f135}
+.top a,.top button{color:#fff}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav button{font:inherit;font-weight:700;color:#cfe3dc;background:none;border:0;padding:10px 14px;border-radius:10px 10px 0 0;cursor:pointer;white-space:nowrap;min-height:44px}
+nav button[aria-current=page]{background:var(--bg);color:var(--ink)}
+nav .ct{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:10px;background:#c6f135;color:#101214;font-size:12px}
+main{padding:20px 0 60px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 16px}
+.panel h2{font-size:18px;margin:0 0 10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin:0 0 16px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.tile b{display:block;font-size:30px;font-weight:800;line-height:1.1}.tile span{color:var(--mute);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:13px;white-space:nowrap}
+.scroll{overflow-x:auto}
+.btn{font:inherit;font-weight:800;border:0;border-radius:10px;padding:8px 14px;min-height:40px;cursor:pointer;background:var(--hot);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line);font-weight:600}
+.btn.bad{background:transparent;color:var(--bad);border:1.5px solid currentColor;font-weight:700}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+input,textarea{font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);min-height:44px}
+input:focus-visible,.btn:focus-visible,nav button:focus-visible{outline:3px solid var(--hl);outline-offset:1px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.row label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px}
+.note{color:var(--mute);font-size:14px}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--line)}
+.ok{color:var(--hl)}.badc{color:var(--bad)}.warnc{color:var(--warn)}
+.auth{max-width:420px;margin:40px auto}
+.auth h2{font-size:24px}
+.auth form{display:flex;flex-direction:column;gap:10px}
+#qr{background:#fff;padding:10px;border-radius:12px;width:200px;height:200px;display:block;margin:6px 0}
+.msg{min-height:22px;font-weight:600}
+.bars{display:flex;align-items:flex-end;gap:3px;height:80px;margin-top:8px}
+.bars i{flex:1;background:var(--hl);border-radius:3px 3px 0 0;min-height:2px}
+code{font-size:13px;word-break:break-all}
+a{color:var(--hl)}header a{color:#cfe3dc}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="top"><h1>StrongBy <span>Hub</span></h1><a href="../" class="note" style="color:#cfe3dc">Open app</a><button class="btn ghost" id="out" type="button" hidden style="color:#fff;border-color:#4d6b61">Sign out</button></div>
+<nav id="tabs" hidden aria-label="Sections">
+<button type="button" data-t="ov" aria-current="page">Overview</button>
+<button type="button" data-t="pp">People <span class="ct" id="ctReq" hidden></span></button>
+<button type="button" data-t="iv">Invites</button>
+<button type="button" data-t="gw">Giveaway</button>
+<button type="button" data-t="rm">Reminders</button>
+<button type="button" data-t="lg">Activity</button>
+</nav>
+</div></header>
+
+<main class="wrap">
+<p class="msg" id="msg" role="status" aria-live="polite"></p>
+
+<!-- sign in -->
+<section class="auth panel" id="sIn" hidden>
+<h2>Owner sign in</h2>
+<form id="fIn"><label for="em">Email</label><input id="em" type="email" autocomplete="username" required>
+<label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+<button class="btn" type="submit">Sign in</button></form>
+</section>
+
+<!-- not an admin -->
+<section class="auth panel" id="sNo" hidden><h2>Owner only</h2><p>This page is only for the owner of StrongBy. <a href="../">Go to the app</a>.</p></section>
+
+<!-- authenticator code -->
+<section class="auth panel" id="sCode" hidden>
+<h2>Enter your code</h2>
+<p>Open your authenticator app (or iPhone Passwords) and enter the 6-digit code for StrongBy.</p>
+<form id="fCode"><input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="123456" aria-label="6-digit code">
+<button class="btn" type="submit">Continue</button></form>
+</section>
+
+<!-- authenticator setup -->
+<section class="auth panel" id="sSet" hidden>
+<h2>Set up a second step</h2>
+<p>The hub can see everyone's email, so it needs a code from an authenticator app as well as your password.</p>
+<ol>
+<li><b>On iPhone:</b> tap <a id="otpLink" href="#">Add to Passwords</a>, then choose StrongBy and save. Or scan the code below with Google Authenticator, Authy or 1Password.</li>
+<li>Type the 6-digit code it shows.</li>
+</ol>
+<img id="qr" alt="QR code for your authenticator app">
+<p class="note">Can't scan? Enter this key by hand: <code id="secret"></code></p>
+<form id="fSet"><input id="code2" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="123456" aria-label="6-digit code">
+<button class="btn" type="submit">Turn on</button></form>
+</section>
+
+<!-- dashboard -->
+<section id="ov" hidden></section>
+<section id="pp" hidden></section>
+<section id="iv" hidden></section>
+<section id="gw" hidden></section>
+<section id="rm" hidden></section>
+<section id="lg" hidden></section>
+</main>
+
+<script src="../vendor/supabase-js-2.121.0.js"></script>
+<script>
+if(window.top!==window.self){document.documentElement.innerHTML='';throw new Error('framed')}
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TZ='America/New_York';
+const dt=s=>s?new Date(s).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:TZ}):'—';
+const dd=s=>s?new Date(s).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric',timeZone:TZ}):'—';
+const ago=s=>{if(!s)return'never';const m=(Date.now()-new Date(s))/6e4;return m<60?Math.max(1,m|0)+' min ago':m<1440?(m/60|0)+' h ago':(m/1440|0)+' d ago'};
+const msg=(t,bad)=>{$('msg').textContent=t||'';$('msg').className='msg '+(bad?'badc':'ok')};
+const sb=window.supabase.createClient('https://rafyyagqkawpnbsfrapn.supabase.co','sb_publishable_6YzjMBkvNGW5eOJZCPdf1Q_s-vwybNx',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'gymplanner.auth'}});
+const rpc=async(n,a)=>{const{data,error}=await sb.rpc(n,a);if(error)throw new Error(error.message);return data};
+const SCREENS=['sIn','sNo','sCode','sSet','ov','pp','iv','gw','rm','lg'];
+const show=id=>{SCREENS.forEach(s=>$(s).hidden=s!==id)};
+let FACTOR=null,TAB='ov';
+
+/* ---------- sign in, then the authenticator step ---------- */
+const gate=async()=>{
+ const{data:{session}}=await sb.auth.getSession();
+ if(!session){$('out').hidden=true;$('tabs').hidden=true;return show('sIn')}
+ $('out').hidden=false;
+ let st;try{st=await rpc('admin_status')}catch(e){return msg('Could not reach the server: '+e.message,true)}
+ if(!st.admin){$('tabs').hidden=true;return show('sNo')}
+ if(st.aal!=='aal2'){
+  $('tabs').hidden=true;
+  const{data:f,error}=await sb.auth.mfa.listFactors();if(error)return msg(error.message,true);
+  const v=(f.totp||[]).find(x=>x.status==='verified');
+  if(v){FACTOR=v.id;show('sCode');$('code').focus();return}
+  for(const x of(f.all||[]))if(x.status!=='verified')await sb.auth.mfa.unenroll({factorId:x.id}).catch(()=>{});
+  const{data:en,error:e2}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'StrongBy Hub',issuer:'StrongBy'});if(e2)return msg(e2.message,true);
+  FACTOR=en.id;$('qr').src=en.totp.qr_code;$('secret').textContent=en.totp.secret;$('otpLink').href=en.totp.uri;show('sSet');return}
+ $('tabs').hidden=false;open(TAB)};
+
+const verify=async(code,form)=>{const b=form.querySelector('button');b.disabled=true;msg('Checking…');
+ try{const{error}=await sb.auth.mfa.challengeAndVerify({factorId:FACTOR,code});if(error)throw error;await sb.auth.refreshSession();msg('');await gate()}
+ catch(e){msg((e.message||'').includes('Invalid')?'That code didn\u2019t work. Wait for a new one and try again.':e.message,true)}finally{b.disabled=false}};
+$('fCode').addEventListener('submit',e=>{e.preventDefault();verify($('code').value.trim(),e.target)});
+$('fSet').addEventListener('submit',e=>{e.preventDefault();verify($('code2').value.trim(),e.target)});
+$('fIn').addEventListener('submit',async e=>{e.preventDefault();msg('Signing in…');
+ const{error}=await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});
+ if(error)return msg(error.message==='Invalid login credentials'?'Wrong email or password.':error.message,true);msg('');gate()});
+$('out').addEventListener('click',async()=>{await sb.auth.signOut().catch(()=>{});location.reload()});
+
+/* ---------- tabs ---------- */
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)open(b.dataset.t)});
+const open=async t=>{TAB=t;document.querySelectorAll('nav [data-t]').forEach(b=>b.setAttribute('aria-current',b.dataset.t===t?'page':'false'));show(t);
+ try{await VIEWS[t]()}catch(e){if(/not allowed/.test(e.message)){await sb.auth.refreshSession().catch(()=>{});return gate()}msg(e.message,true)}};
+const act=async(fn,ok)=>{try{const r=await fn();msg(ok?ok(r):String(r));await open(TAB)}catch(e){msg(e.message,true)}};
+
+const VIEWS={
+ async ov(){const o=await rpc('admin_overview');
+  $('ctReq').hidden=!o.requests;$('ctReq').textContent=o.requests;
+  const days=[];for(let i=29;i>=0;i--){const d=new Date(Date.now()-i*864e5).toLocaleDateString('en-CA',{timeZone:TZ});days.push(((o.signups||[]).find(x=>x.d===d)||{}).n||0)}
+  const mx=Math.max(1,...days);
+  $('ov').innerHTML=`<div class="tiles">
+   <div class="tile"><b>${o.users}</b><span>people</span></div>
+   <div class="tile"><b>${o.new_7d}</b><span>joined this week</span></div>
+   <div class="tile"><b>${o.active_7d}</b><span>used it this week</span></div>
+   <div class="tile"><b>${o.workouts_7d}</b><span>workouts logged this week</span></div>
+   <div class="tile"><b class="${o.requests?'warnc':''}">${o.requests}</b><span>access requests waiting</span></div>
+   <div class="tile"><b>${o.push_users}</b><span>with reminders on</span></div>
+   <div class="tile"><b>${o.sent_7d}</b><span>reminders sent this week</span></div>
+   <div class="tile"><b class="${o.failed_7d?'badc':''}">${o.failed_7d}</b><span>reminders that failed</span></div></div>
+   <div class="panel"><h2>Sign-ups, last 30 days</h2><div class="bars" role="img" aria-label="Sign-ups per day for the last 30 days">${days.map(n=>`<i style="height:${n/mx*100}%" title="${n}"></i>`).join('')}</div></div>
+   <div class="panel"><h2>Giveaway</h2><p>${o.promo_active?'<span class="pill ok">On</span> Users see the popup.':'<span class="pill">Off</span> Only you see a preview. Turn it on in the Giveaway tab once Crunch answers.'}</p></div>`},
+
+ async pp(){const[req,us]=await Promise.all([rpc('admin_requests'),rpc('admin_users')]);
+  const pend=req.filter(r=>r.status==='pending');$('ctReq').hidden=!pend.length;$('ctReq').textContent=pend.length;
+  $('pp').innerHTML=`<div class="panel"><h2>Access requests</h2>${pend.length?`<div class="scroll"><table><tr><th>Email</th><th>Name</th><th>Note</th><th>Asked</th><th></th></tr>${pend.map(r=>`<tr><td>${esc(r.email)}</td><td>${esc(r.name)}</td><td>${esc(r.note)}</td><td>${dt(r.created_at)}</td>
+   <td><button class="btn sm" data-approve="${esc(r.email)}">Approve</button> <button class="btn ghost" data-dismiss="${esc(r.email)}">Dismiss</button></td></tr>`).join('')}</table></div><p class="note">After you approve, they go back to strongby.app and tap Create account. They don't get an email from you, so text them.</p>`:'<p class="note">No one is waiting.</p>'}</div>
+   <div class="panel"><h2>People (${us.length})</h2><div class="scroll"><table><tr><th>Email</th><th>Joined</th><th>Last active</th><th>Workouts</th><th>Reminders</th><th>Came from</th><th></th></tr>
+   ${us.map(u=>`<tr><td>${esc(u.email)}${u.is_admin?' <span class="pill">you</span>':''}${u.has_access?'':' <span class="pill badc">no access</span>'}</td><td>${dd(u.joined)}</td><td>${ago(u.last_active||u.last_sign_in)}</td><td>${u.workouts}</td><td>${u.reminders?'<span class="ok">on</span>':'off'}</td><td>${esc(u.came_from)}</td>
+   <td>${u.is_admin?'':u.has_access?`<button class="btn bad" data-remove="${esc(u.email)}">Remove access</button>`:`<button class="btn ghost" data-restore="${esc(u.email)}">Restore</button>`}</td></tr>`).join('')}</table></div>
+   <p class="note">Remove access keeps their account and data but stops it loading, so you can restore it later.</p></div>`},
+
+ async iv(){const v=await rpc('admin_invites');
+  $('iv').innerHTML=`<div class="panel"><h2>New invite link</h2><form class="row" id="fInv">
+   <label>Uses<input id="ivU" type="number" min="1" max="500" value="10" style="width:90px"></label>
+   <label>Days<input id="ivD" type="number" min="1" max="365" value="60" style="width:90px"></label>
+   <label style="flex:1;min-width:180px">Note (only you see it)<input id="ivN" maxlength="80" placeholder="e.g. Saturday HIIT group"></label>
+   <button class="btn" type="submit">Create link</button></form><p id="ivOut"></p></div>
+   <div class="panel"><h2>Invite links</h2><div class="scroll"><table><tr><th>Link</th><th>Note</th><th>Used</th><th>Left</th><th>Expires</th><th></th></tr>
+   ${v.map(c=>`<tr><td><code>strongby.app/?invite=${esc(c.code)}</code></td><td>${esc(c.note)}</td><td>${c.used}</td><td>${c.uses_left}</td><td>${dd(c.expires_at)}</td>
+   <td>${c.live?`<button class="btn ghost" data-copy="https://strongby.app/?invite=${esc(c.code)}">Copy</button> <button class="btn bad" data-revoke="${esc(c.code)}">Turn off</button>`:'<span class="pill">off</span>'}</td></tr>`).join('')}</table></div>
+   <p class="note">Each person's own giveaway link isn't listed here; see the Giveaway tab.</p></div>`;
+  $('fInv').addEventListener('submit',async e=>{e.preventDefault();try{const l=await rpc('admin_new_invite',{p_uses:+$('ivU').value,p_days:+$('ivD').value,p_note:$('ivN').value});await VIEWS.iv();$('ivOut').innerHTML=`New link: <code>${esc(l)}</code> <button class="btn ghost" data-copy="${esc(l)}">Copy</button>`;msg('Link created ✓')}catch(er){msg(er.message,true)}})},
+
+ async gw(){const g=await rpc('admin_promo');
+  $('gw').innerHTML=`<div class="panel"><h2>Status</h2>
+   <p>${g.active?'<span class="pill ok">On</span> since '+dt(g.starts_at):'<span class="pill">Off</span>'+(g.preview?' · you can see a preview':'')} · ends ${dt(g.ends_at)} · ${g.winners} winners of ${esc(g.prize)}</p>
+   ${g.ended?'':g.active?'<button class="btn bad" data-promo="0">Turn off</button>':'<button class="btn" data-promo="1">Turn on for everyone</button>'} <a href="../rules/" class="note">Official rules</a></div>
+   <div class="panel"><h2>Entries</h2>${g.entries.length?`<div class="scroll"><table><tr><th>Email</th><th>Friends joined</th><th>Entries from friends</th><th>Free entry</th><th>Total</th></tr>
+   ${g.entries.map(e=>`<tr><td>${esc(e.email)}</td><td>${e.joined}</td><td>${e.referral_entries}</td><td>${e.free_entry?'yes':''}</td><td><b>${e.entries}</b></td></tr>`).join('')}</table></div>`:'<p class="note">No entries yet.</p>'}
+   <p class="note">A friend counts once they join with someone's link and log a workout. Check for look-alike emails before the drawing.</p></div>
+   <div class="panel"><h2>Free entry (emailed to hello@)</h2><form class="row" id="fFree"><label style="flex:1;min-width:200px">Email<input id="frE" type="email" required></label><label style="flex:1;min-width:160px">Note<input id="frN" maxlength="120" placeholder="e.g. emailed Jan 5"></label><button class="btn" type="submit">Add entry</button></form>
+   ${g.free.length?`<p class="note">${g.free.map(f=>esc(f.email)+' ('+dd(f.created_at)+')').join(' · ')}</p>`:''}</div>
+   <div class="panel"><h2>Drawing</h2>${g.draws.length?g.draws.map(d=>`<p>Drawn ${dt(d.drawn_at)}:</p><ol>${d.results.map(w=>`<li>${esc(w.email)} (${w.entries} entr${w.entries===1?'y':'ies'})</li>`).join('')}</ol>`).join(''):
+   g.ended?'<p>The giveaway has ended. The drawing runs once and can\u2019t be redone.</p><button class="btn" data-draw>Draw winners</button>':'<p class="note">Available after '+dt(g.ends_at)+'. It runs once and the result is saved.</p>'}</div>`;
+  $('fFree').addEventListener('submit',e=>{e.preventDefault();act(()=>rpc('admin_free_entry',{p_email:$('frE').value,p_note:$('frN').value}))})},
+
+ async rm(){const r=await rpc('admin_reminders');
+  $('rm').innerHTML=`<div class="panel"><h2>Reminders, last 14 days and upcoming</h2>${r.length?`<div class="scroll"><table><tr><th>Due</th><th>Who</th><th>What</th><th>Result</th></tr>
+   ${r.map(x=>{const s=x.push_status||'';const ok=/:20\d@/.test(s);return`<tr><td>${dt(x.notify_at)}</td><td>${esc(x.email)}</td><td>${esc(x.title)}${x.test?' <span class="pill">test</span>':''}<br><span class="note">${esc(x.body)}</span></td>
+   <td>${!x.sent_at?'<span class="note">waiting</span>':ok?'<span class="ok">delivered to '+esc(s.split(':')[0])+'</span>':s?'<span class="badc">'+esc(s)+'</span>':'<span class="note">sent (no result recorded)</span>'}</td></tr>`}).join('')}</table></div>`:'<p class="note">None.</p>'}
+   <p class="note">"Delivered" means Apple or Google accepted it. A phone on Do Not Disturb still shows it later in Notification Center.</p></div>`},
+
+ async lg(){const l=await rpc('admin_log');
+  $('lg').innerHTML=`<div class="panel"><h2>What you changed here</h2>${l.length?`<table><tr><th>When</th><th>Action</th><th>Detail</th></tr>${l.map(x=>`<tr><td>${dt(x.at)}</td><td>${esc(x.action)}</td><td>${esc(x.detail)}</td></tr>`).join('')}</table>`:'<p class="note">Nothing yet.</p>'}</div>`}
+};
+
+/* ---------- buttons inside the views ---------- */
+document.addEventListener('click',async e=>{const b=e.target.closest('button,a');if(!b)return;const d=b.dataset;
+ if(d.approve)act(()=>rpc('admin_approve',{p_email:d.approve}));
+ else if(d.dismiss){if(confirm('Dismiss the request from '+d.dismiss+'?'))act(()=>rpc('admin_dismiss',{p_email:d.dismiss}))}
+ else if(d.remove){if(confirm('Remove access for '+d.remove+'? Their account and data are kept, and you can restore it.'))act(()=>rpc('admin_remove_access',{p_email:d.remove}))}
+ else if(d.restore)act(()=>rpc('admin_restore_access',{p_email:d.restore}));
+ else if(d.revoke){if(confirm('Turn off this invite link? People who already joined keep their accounts.'))act(()=>rpc('admin_revoke_invite',{p_code:d.revoke}))}
+ else if(d.promo){const on=d.promo==='1';if(confirm(on?'Turn the giveaway on? Every signed-in user will see the popup and entries start counting now.':'Turn the giveaway off? The popup is hidden and entries are kept.'))act(()=>rpc('admin_promo_set',{p_on:on}))}
+ else if('draw'in d){if(confirm('Draw the winners now? This runs once and is saved. It can\u2019t be redone.'))act(()=>rpc('admin_draw'),()=> 'Winners drawn ✓')}
+ else if(d.copy){try{await navigator.clipboard.writeText(d.copy);b.textContent='Copied ✓';setTimeout(()=>b.textContent='Copy',2000)}catch(er){msg(d.copy)}}});
+
+gate();
+}
+</script>
+</body>
+</html>
