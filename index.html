@@ -38,11 +38,11 @@ section{padding:30px 0;border-bottom:1px solid var(--line)}
 .lead{color:var(--mute);max-width:70ch;margin:-4px 0 16px}
 .msg{font-size:14px;color:var(--mute)}
 #toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;max-width:560px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.25);font-size:15px;line-height:1.4}
-#promo{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
-#promo[hidden]{display:none}
-#promo .pm{background:var(--bg);color:var(--ink);border-radius:16px;max-width:420px;width:100%;padding:22px 20px 18px;box-shadow:0 12px 40px rgba(0,0,0,.35);position:relative}
-#promo .pm h2{margin:0 0 8px;font-size:24px;line-height:1.2}#promo .pm .big{color:var(--hl)}
-#promo .pmX{position:absolute;top:8px;right:8px;min-width:44px;min-height:44px;border:0;background:none;color:var(--ink);font-size:26px;cursor:pointer;border-radius:10px}
+#bookNow,#promo{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+#bookNow[hidden],#promo[hidden]{display:none}
+#bookNow .pm,#promo .pm{background:var(--bg);color:var(--ink);border-radius:16px;max-width:420px;width:100%;padding:22px 20px 18px;box-shadow:0 12px 40px rgba(0,0,0,.35);position:relative}
+#bookNow .pm h2,#promo .pm h2{margin:0 0 8px;font-size:24px;line-height:1.2}#promo .pm .big{color:var(--hl)}
+#bookNow .pmX,#promo .pmX{position:absolute;top:8px;right:8px;min-width:44px;min-height:44px;border:0;background:none;color:var(--ink);font-size:26px;cursor:pointer;border-radius:10px}
 .pmLink{display:flex;gap:8px;margin:12px 0 6px}.pmLink input{flex:1;min-width:0;font-size:14px}
 .pmStat{font-weight:700;margin:8px 0 0}
 #promo a,#pmBox a{color:var(--hl)}
@@ -356,6 +356,13 @@ try{applyTheme(localStorage.getItem('gymplanner.theme')||'emerald')}catch(e){}
 <p class="note" id="delMsg" role="status" aria-live="polite"></p></div>
 </div></section>
 </main>
+<div id="bookNow" hidden role="dialog" aria-modal="true" aria-labelledby="bnTitle"><div class="pm">
+<button class="pmX" type="button" id="bnClose" aria-label="Close">×</button>
+<h2 id="bnTitle">Booking is open</h2>
+<p id="bnWhat">Your class is ready to book.</p>
+<a class="btn" id="bnGo" href="#" target="_blank" rel="noopener" style="width:100%;min-height:52px;font-size:18px">Book in the Crunch app</a>
+<p class="note" style="margin-top:10px">Opens this class in the Crunch app, where you finish booking.</p>
+</div></div>
 <div id="promo" hidden role="dialog" aria-modal="true" aria-labelledby="pmTitle"><div class="pm">
 <button class="pmX" type="button" id="pmClose" aria-label="Close">×</button>
 <p class="note" id="pmPrev" hidden style="margin:0 0 6px;font-weight:700;color:var(--hl)">Preview: only you can see this. It's off for everyone else.</p>
@@ -819,6 +826,17 @@ $('delForm').addEventListener('submit',async e=>{e.preventDefault();if($('delTxt
   try{for(const k of Object.keys(localStorage))if(k.startsWith('gymplanner.')||k.startsWith('strongby.')||(uid&&k.includes(uid)))localStorage.removeItem(k)}catch(x){}
   document.body.innerHTML='<main style="max-width:520px;margin:80px auto;padding:0 20px;font:17px/1.6 Archivo,system-ui,sans-serif"><h1>Your account is deleted</h1><p>Your plan, workouts, weigh-ins and reminders have been removed from StrongBy, and you have been signed out on this device.</p><p>If you added StrongBy to your Home Screen, you can remove the icon now.</p><p><a href="./">Back to StrongBy</a></p></main>'}
  catch(er){$('delGo').disabled=false;$('delMsg').textContent='Could not delete: '+(er?.message||'try again')+'. Email hello@strongby.app and we will do it for you.'}});
+
+/* ---------- tapped a booking reminder: show a real Book button (iOS opens apps only on a tap) ---------- */
+const BN_OK=u=>/^https:\/\/crunch\.egym\.link\/groupClass\?clubId=[0-9a-f-]{36}&classId=\d+$/.test(u||'');
+const bnShow=u=>{if(!BN_OK(u))return;$('bnGo').href=u;$('bnWhat').textContent='Your class is ready to book.';$('bookNow').hidden=false;
+ const fill=()=>{try{const c=cfg();const i=c.gyms&&upcoming(c).find(x=>link(x)===u);if(i){$('bnWhat').textContent=`${tm(i.s)} ${i.n} at ${i.gn}, ${loc(i.s).toLocaleDateString(undefined,{weekday:'long'})}.`;return true}}catch(e){}return false};
+ if(!fill()){let n=0;const t=setInterval(()=>{if(fill()||++n>20)clearInterval(t)},500)}};
+$('bnClose').addEventListener('click',()=>$('bookNow').hidden=true);
+$('bnGo').addEventListener('click',()=>setTimeout(()=>$('bookNow').hidden=true,800));
+$('bookNow').addEventListener('click',e=>{if(e.target.id==='bookNow')$('bookNow').hidden=true});
+try{const q=new URLSearchParams(location.search),u=q.get('open');if(u){q.delete('open');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);bnShow(u)}}catch(e){}
+if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.open)bnShow(e.data.open)});
 $('acOut').addEventListener('click',async()=>{if(S.queue().length&&!confirm('Some changes have not synced yet and will be lost. Sign out anyway?'))return;
  const uid=S.uid;await sb.auth.signOut().catch(()=>{});if(uid){localStorage.removeItem('gymplanner.u.'+uid);localStorage.removeItem('gymplanner.q.'+uid)}location.reload()});
 const linkErr=(()=>{const q=new URLSearchParams(location.hash.slice(1)+'&'+location.search.slice(1));const c=q.get('error_code')||q.get('error');return c?{code:c,desc:q.get('error_description')||''}:null})();
