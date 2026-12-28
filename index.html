@@ -574,10 +574,23 @@ const readWorkout=()=>{const type=$('wType').value,date=$('wDate').value,p=prog(
 $('wBody').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;const keep=readWorkout(),k=$('wType').value+b.dataset.add;extra[k]=(extra[k]||0)+1;drawWorkout(keep);touched=true});
 document.addEventListener('input',e=>{if(e.target.closest('#wBody')||e.target.id==='wNote')touched=true},true);
 for(const id of['wType','wDate'])$(id).addEventListener('change',()=>{extra={};touched=false;drawWorkout()});
+
+/* ---------- confetti for a newly logged workout ---------- */
+const confetti=()=>{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const cv=document.createElement('canvas'),dpr=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;
+ cv.width=W*dpr;cv.height=H*dpr;cv.setAttribute('aria-hidden','true');
+ cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:80';document.body.appendChild(cv);
+ const g=cv.getContext('2d');g.scale(dpr,dpr);const cs=getComputedStyle(document.documentElement);
+ const cols=[cs.getPropertyValue('--hot').trim()||'#087a54','#c6f135','#ffffff','#2f7de1','#ffb020'];
+ const P=Array.from({length:140},(_,i)=>{const L=i%2===0;return{x:L?W*.06:W*.94,y:H*.8,vx:(L?1:-1)*(2.5+Math.random()*7),vy:-(9+Math.random()*10),r:Math.random()*Math.PI,vr:(Math.random()-.5)*.35,w:6+Math.random()*6,h:8+Math.random()*8,c:cols[i%cols.length]}});
+ const t0=performance.now();const step=t=>{const k=(t-t0)/1800;g.clearRect(0,0,W,H);
+  for(const p of P){p.vy+=.32;p.vx*=.99;p.vy*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;g.save();g.globalAlpha=Math.max(0,1-k*k);g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.c;g.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.r*2)));g.restore()}
+  if(k<1)requestAnimationFrame(step);else cv.remove()};requestAnimationFrame(step)};
 $('wSave').addEventListener('click',async()=>{const o=readWorkout();if(!o.date){$('wMsg').textContent='Pick a date.';return}
  if(o.ex&&!o.ex.length&&!o.note){$('wMsg').textContent='Enter at least one set.';return}
  $('wSave').disabled=true;$('wMsg').textContent='Saving…';
- try{await S.set('workouts',o.date+'-'+o.type,o);$('wMsg').textContent='Saved ✓';touched=false;extra={}}catch(e){$('wMsg').textContent='Not saved: '+(e?.message||'try again')}
+ try{const id=o.date+'-'+o.type,isNew=!S.cache.workouts[id];await S.set('workouts',id,o);touched=false;extra={};
+  if(isNew){const n=Object.keys(S.cache.workouts).length;$('wMsg').textContent=`Saved ✓ That's workout #${n}.`;confetti()}else $('wMsg').textContent='Saved ✓'}catch(e){$('wMsg').textContent='Not saved: '+(e?.message||'try again')}
  $('wSave').disabled=false});
 const TN=t=>({A:'Strength A',B:'Strength B',C:'Strength C',CLASS:'Class',CARDIO:'Cardio',O:'Other'})[t]||t;
 const drawHist=()=>{const l=Object.entries(wos).map(([id,w])=>({id,...w})).sort((a,b)=>b.date.localeCompare(a.date)||b.at-a.at).slice(0,12);
