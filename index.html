@@ -354,6 +354,7 @@ try{applyTheme(localStorage.getItem('gymplanner.theme')||'emerald')}catch(e){}
 </main>
 <div id="promo" hidden role="dialog" aria-modal="true" aria-labelledby="pmTitle"><div class="pm">
 <button class="pmX" type="button" id="pmClose" aria-label="Close">×</button>
+<p class="note" id="pmPrev" hidden style="margin:0 0 6px;font-weight:700;color:var(--hl)">Preview: only you can see this. It's off for everyone else.</p>
 <h2 id="pmTitle">Win <span class="big" id="pmPrize">1 of 5 $25 gift cards</span></h2>
 <p id="pmTxt">Invite friends to StrongBy. Each friend who joins with your link and logs a workout gives you one entry.</p>
 <div class="pmLink"><input id="pmLink" readonly aria-label="Your invite link"><button class="btn" type="button" data-pm-share>Share</button></div>
@@ -777,7 +778,7 @@ const pmDraw=()=>{if(!PM)return;$('pmBox').hidden=false;
  $('pmBoxTxt').textContent=`Win 1 of ${PM.winners} gift cards. Each friend who joins with your link and logs a workout by ${pmEnd()} = 1 entry.`;
  $('pmPrize').textContent=`1 of ${PM.winners} $25 gift cards`;
  $('pmTxt').textContent=`Invite friends to StrongBy. Each friend who joins with your link and logs a workout by ${pmEnd()} gives you one entry. More friends, better odds.`;
- $('pmLink').value=$('pmBoxLink').value=PM.link;$('pmStat').textContent=$('pmBoxStat').textContent=pmStat()};
+ $('pmPrev').hidden=!PM.preview;$('pmLink').value=$('pmBoxLink').value=PM.link;$('pmStat').textContent=$('pmBoxStat').textContent=pmStat()};
 const pmLoad=async()=>{try{const{data,error}=await sb.rpc('my_promo');if(error||!data||!data.active||!/^https:\/\/strongby\.app\/\?invite=R[0-9A-F]{10}$/.test(data.link||''))return;
  PM=data;pmDraw();const k='strongby.promo.seen.'+(S.uid||'');if(!localStorage.getItem(k)){localStorage.setItem(k,'1');$('promo').hidden=false;$('pmClose').focus()}}catch(e){}};
 const pmHide=()=>{$('promo').hidden=true};
