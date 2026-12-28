@@ -14,3 +14,15 @@ Not affiliated with or endorsed by Crunch Fitness. Class data comes from Crunch'
 ZIP code coordinates come from the [`zipcodes`](https://www.npmjs.com/package/zipcodes) package (BSD license).
 
 The Supabase client library (`vendor/supabase-js-2.121.0.js`, MIT license) is included so the app works offline.
+
+## Invite-a-friend giveaway (owner)
+
+Built switched off. Run these in the Supabase SQL editor:
+
+- `select private.promo_on();` shows the popup to signed-in users and starts counting.
+- `select private.promo_off();` hides it again. Entries are kept.
+- `select * from private.promo_entries() where entries > 0 order by entries desc;` lists who has entries.
+- `select private.add_free_entry('name@example.com', 'emailed hello@');` records a free (no-invite) entry.
+- `select * from private.promo_draw();` draws the winners once, after the end date. Save the output.
+
+Rules: `/rules/`. Entries count only friends who join with a personal link **and** log a workout before the end date.
