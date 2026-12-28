@@ -203,7 +203,7 @@ try{applyTheme(localStorage.getItem('gymplanner.theme')||'emerald')}catch(e){}
 <p id="aMsg" role="status" aria-live="polite"></p>
 <p class="note">This app is invite-only. Not on the list yet?</p>
 <button class="btn ghost" id="aReqBtn" type="button" style="width:100%">Request access</button>
-<p class="note" style="text-align:center;margin-top:14px"><a href="help/" style="color:var(--hl);font-weight:600">Help &amp; FAQ</a></p>
+<p class="note" style="text-align:center;margin-top:14px"><a href="help/" style="color:var(--hl);font-weight:600">Help &amp; FAQ</a> · <a href="privacy/" style="color:var(--hl);font-weight:600">Privacy</a></p>
 </div></div>
 <header><div class="wrap">
 <h1 id="hTitle">Strong by…</h1>
@@ -349,7 +349,12 @@ try{applyTheme(localStorage.getItem('gymplanner.theme')||'emerald')}catch(e){}
 <div class="acct"><button class="btn" id="nfOn" type="button">Turn on reminders</button> <button class="btn ghost" id="nfTest" type="button" hidden>Send a test</button> <button class="btn ghost" id="nfOff" type="button" hidden>Turn off reminders</button></div>
 <p class="note" id="nfMsg" role="status" aria-live="polite"></p>
 <form id="acPwForm" class="acct" style="margin:0 0 12px" hidden><label for="acPw" style="flex-basis:100%;font-weight:600">New password (at least 8 characters)</label><input id="acPw" type="password" autocomplete="new-password" minlength="8" required style="flex:1;min-width:180px"><button class="btn" type="submit">Save password</button></form>
-<div class="acct"><button class="btn ghost" id="acPwBtn" type="button">Set or change password</button> <button class="btn ghost" id="acOut" type="button">Sign out</button> <button class="btn ghost" id="bkSave" type="button">Download backup</button> <label class="btn ghost" style="cursor:pointer">Restore from backup<input type="file" id="bkFile" accept="application/json,.json" hidden></label> <span class="note" id="bkMsg"></span></div></div>
+<div class="acct"><button class="btn ghost" id="acPwBtn" type="button">Set or change password</button> <button class="btn ghost" id="acOut" type="button">Sign out</button> <button class="btn ghost" id="bkSave" type="button">Download backup</button> <label class="btn ghost" style="cursor:pointer">Restore from backup<input type="file" id="bkFile" accept="application/json,.json" hidden></label> <span class="note" id="bkMsg"></span></div>
+<h3 style="margin-top:22px">Delete my account</h3>
+<p class="note" style="margin-top:0">Permanently deletes your account and everything in it: plan, workouts, weigh-ins, reminders and giveaway entries. Download a backup first if you want a copy. This can't be undone. <a href="privacy/" style="color:var(--hl)">Privacy policy</a></p>
+<div class="acct"><button class="btn ghost" id="delBtn" type="button" style="color:#b42318;border-color:#b42318">Delete my account…</button></div>
+<form id="delForm" class="acct" hidden><label for="delTxt" style="flex-basis:100%;font-weight:600">Type DELETE to confirm</label><input id="delTxt" autocomplete="off" autocapitalize="characters" spellcheck="false" style="flex:1;min-width:160px"><button class="btn" type="submit" id="delGo" style="background:#b42318">Delete forever</button> <button class="btn ghost" type="button" id="delNo">Cancel</button></form>
+<p class="note" id="delMsg" role="status" aria-live="polite"></p></div>
 </div></section>
 </main>
 <div id="promo" hidden role="dialog" aria-modal="true" aria-labelledby="pmTitle"><div class="pm">
@@ -364,7 +369,7 @@ try{applyTheme(localStorage.getItem('gymplanner.theme')||'emerald')}catch(e){}
 <button class="btn ghost" type="button" id="pmLater" style="width:100%;margin-top:6px">Maybe later</button>
 </div></div>
 <div id="toast" role="status" aria-live="polite" hidden><span id="toastMsg"></span><button id="toastUndo" type="button">Undo</button></div>
-<footer><div class="wrap">Class schedules come from Crunch Fitness's public website and refresh weekly; check the Crunch app for live spots. Not affiliated with or endorsed by Crunch Fitness. Weight and calorie figures are estimates, not medical advice.</div></footer>
+<footer><div class="wrap"><a href="privacy/" style="color:inherit">Privacy</a> · <a href="help/" style="color:inherit">Help</a> · <a href="rules/" style="color:inherit">Giveaway rules</a><br>Class schedules come from Crunch Fitness's public website and refresh weekly; check the Crunch app for live spots. Not affiliated with or endorsed by Crunch Fitness. Weight and calorie figures are estimates, not medical advice.</div></footer>
 
 <script src="vendor/supabase-js-2.121.0.js"></script>
 <script>
@@ -803,6 +808,18 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-pm-s
  try{if(navigator.share){await navigator.share({title:'StrongBy',text,url:PM.link});return}}catch(err){if(err&&err.name==='AbortError')return}
  try{await navigator.clipboard.writeText(PM.link);$('pmMsg').textContent='Link copied ✓ Paste it in a text to a friend.';b.textContent='Copied ✓';setTimeout(()=>b.textContent='Share',2500)}
  catch(err){const i=b.parentElement.querySelector('input');i.select();$('pmMsg').textContent='Select the link and copy it.'}});
+
+/* ---------- delete my account ---------- */
+$('delBtn').addEventListener('click',()=>{$('delForm').hidden=false;$('delBtn').hidden=true;$('delTxt').value='';$('delTxt').focus()});
+$('delNo').addEventListener('click',()=>{$('delForm').hidden=true;$('delBtn').hidden=false;$('delMsg').textContent=''});
+$('delForm').addEventListener('submit',async e=>{e.preventDefault();if($('delTxt').value.trim().toUpperCase()!=='DELETE'){$('delMsg').textContent='Type DELETE to confirm.';return}
+ $('delGo').disabled=true;$('delMsg').textContent='Deleting…';
+ try{const{error}=await sb.rpc('delete_my_account',{p_confirm:'DELETE'});if(error)throw error;
+  try{const s=await pushSub();if(s)await s.unsubscribe()}catch(x){}
+  const uid=S.uid;await sb.auth.signOut({scope:'local'}).catch(()=>{});
+  try{for(const k of Object.keys(localStorage))if(k.startsWith('gymplanner.')||k.startsWith('strongby.')||(uid&&k.includes(uid)))localStorage.removeItem(k)}catch(x){}
+  document.body.innerHTML='<main style="max-width:520px;margin:80px auto;padding:0 20px;font:17px/1.6 Archivo,system-ui,sans-serif"><h1>Your account is deleted</h1><p>Your plan, workouts, weigh-ins and reminders have been removed from StrongBy, and you have been signed out on this device.</p><p>If you added StrongBy to your Home Screen, you can remove the icon now.</p><p><a href="./">Back to StrongBy</a></p></main>'}
+ catch(er){$('delGo').disabled=false;$('delMsg').textContent='Could not delete: '+(er?.message||'try again')+'. Email hello@strongby.app and we will do it for you.'}});
 $('acOut').addEventListener('click',async()=>{if(S.queue().length&&!confirm('Some changes have not synced yet and will be lost. Sign out anyway?'))return;
  const uid=S.uid;await sb.auth.signOut().catch(()=>{});if(uid){localStorage.removeItem('gymplanner.u.'+uid);localStorage.removeItem('gymplanner.q.'+uid)}location.reload()});
 const linkErr=(()=>{const q=new URLSearchParams(location.hash.slice(1)+'&'+location.search.slice(1));const c=q.get('error_code')||q.get('error');return c?{code:c,desc:q.get('error_description')||''}:null})();
