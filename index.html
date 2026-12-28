@@ -278,6 +278,21 @@ try{applyTheme(localStorage.getItem('gymplanner.theme')||'emerald')}catch(e){}
 <section id="book"><div class="wrap">
 <h2>Book classes</h2>
 <p class="msg" id="bMeta">Finish setup to see upcoming classes.</p>
+<div id="mine" hidden style="margin-top:14px">
+<h3>Your classes</h3>
+<p class="note" style="margin-top:0">Add the classes you go to each week, with the times from the Crunch app. StrongBy plans around them and reminds you when booking opens.</p>
+<div id="mList"></div>
+<form id="mForm" class="acct" style="flex-wrap:wrap;gap:8px;margin-top:10px">
+<label style="flex:1 1 100%">Class name<input id="mN" maxlength="60" placeholder="e.g. Ride 45" autocomplete="off"></label>
+<label style="flex:1 1 45%">Gym<select id="mG"></select></label>
+<label style="flex:1 1 45%">Day<select id="mD"></select></label>
+<label style="flex:1 1 38%">Time<input id="mH" type="time" value="19:00"></label>
+<label style="flex:1 1 22%">Minutes<input id="mM" type="number" min="10" max="180" step="5" value="45" inputmode="numeric"></label>
+<label style="flex:1 1 30%">Type<select id="mK"></select></label>
+<button class="btn" type="submit" style="flex:1 1 100%">Add class</button>
+</form>
+<p class="note" id="mMsg" role="status" aria-live="polite"></p>
+</div>
 <div class="chips" id="bFilter" style="margin-top:10px"></div>
 <div id="bList"></div>
 </div></section>
@@ -375,7 +390,7 @@ try{applyTheme(localStorage.getItem('gymplanner.theme')||'emerald')}catch(e){}
 <button class="btn ghost" type="button" id="pmLater" style="width:100%;margin-top:6px">Maybe later</button>
 </div></div>
 <div id="toast" role="status" aria-live="polite" hidden><span id="toastMsg"></span><button id="toastUndo" type="button">Undo</button></div>
-<footer><div class="wrap"><a href="privacy/" style="color:inherit">Privacy</a> · <a href="help/" style="color:inherit">Help</a> · <a href="rules/" style="color:inherit">Giveaway rules</a><br>Class schedules come from Crunch Fitness's public website and refresh weekly; check the Crunch app for live spots. Not affiliated with or endorsed by Crunch Fitness. Weight and calorie figures are estimates, not medical advice.</div></footer>
+<footer><div class="wrap"><a href="privacy/" style="color:inherit">Privacy</a> · <a href="help/" style="color:inherit">Help</a> · <a href="rules/" style="color:inherit">Giveaway rules</a><br><span id="srcNote">Class schedules come from Crunch Fitness's public website and refresh weekly; check the Crunch app for live spots.</span> Not affiliated with or endorsed by Crunch Fitness. Weight and calorie figures are estimates, not medical advice.</div></footer>
 
 <script src="vendor/supabase-js-2.121.0.js"></script>
 <script>
@@ -459,7 +474,7 @@ const drawCats=()=>{$('sCats').innerHTML=CATNAMES.map(c=>`<button class="chip" d
 $('sCats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;const c=b.dataset.cat;catSel.has(c)?catSel.delete(c):catSel.add(c);drawCats()});
 const loadGyms=async()=>{if(!gymsAll)gymsAll=await getJSON('data/gyms.json');return gymsAll};
 let picked=new Set();
-const drawFound=()=>{$('sGyms').innerHTML=found.map(g=>`<li><input type="checkbox" data-gym="${g.id}" ${picked.has(g.id)?'checked':''} aria-label="${esc(g.n)}"><div><b>${esc(g.n)}</b> · ${g.d.toFixed(1)} mi<small>${esc(g.a)}, ${esc(g.c)}, ${esc(g.st)}${g.x?' · no class data this week':''}</small></div></li>`).join('')};
+const drawFound=()=>{$('sGyms').innerHTML=found.map(g=>`<li><input type="checkbox" data-gym="${g.id}" ${picked.has(g.id)?'checked':''} aria-label="${esc(g.n)}"><div><b>${esc(g.n)}</b> · ${g.d.toFixed(1)} mi<small>${esc(g.a)}, ${esc(g.c)}, ${esc(g.st)}${g.x&&!HAND?' · no class data this week':''}</small></div></li>`).join('')};
 $('sGyms').addEventListener('change',e=>{const id=+e.target.dataset.gym;if(!id)return;e.target.checked?picked.add(id):picked.delete(id)});
 const findGyms=async(zip,count,keep)=>{
  $('sFindMsg').textContent='Looking up…';
@@ -493,17 +508,29 @@ $('sSave').addEventListener('click',async()=>{
 });
 
 /* ---------- classes ---------- */
+/* Classes by hand: data/mode.json {"classes":"hand"} switches every user to their own class list.
+   ?classes=hand previews it on one device; ?classes=auto goes back. */
+let HAND=false;
+const CRUNCH_APP='https://crunch.egym.link/';
+const modeP=(async()=>{try{const q=new URLSearchParams(location.search),v=q.get('classes');if(v){v==='hand'?localStorage.setItem('strongby.classes','hand'):localStorage.removeItem('strongby.classes');q.delete('classes');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}}catch(e){}
+ let m='crunch';try{m=(await getJSON('data/mode.json')).classes}catch(e){}
+ try{HAND=m==='hand'||localStorage.getItem('strongby.classes')==='hand'}catch(e){HAND=m==='hand'}})();
 const shards={};
-const loadClasses=async gyms=>{await Promise.all(gyms.map(async g=>{if(!classes[g.id]){const k=g.id%64;try{shards[k]??=getJSON('data/c/'+k+'.json');const s=await shards[k];classes[g.id]=s[String(g.id)]||{items:[],egym:''}}catch(e){delete shards[k];classes[g.id]={items:[],egym:''}}}}))};
+const loadClasses=async gyms=>{await modeP;if(HAND)return;await Promise.all(gyms.map(async g=>{if(!classes[g.id]){const k=g.id%64;try{shards[k]??=getJSON('data/c/'+k+'.json');const s=await shards[k];classes[g.id]=s[String(g.id)]||{items:[],egym:''}}catch(e){delete shards[k];classes[g.id]={items:[],egym:''}}}}))};
 const valid=i=>i&&typeof i.s==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(i.s)&&Number.isFinite(i.t)&&typeof i.n==='string';
 const inWindow=(s,c)=>{const h=+hm(s).slice(0,2)+(+hm(s).slice(3))/60;return(c.am&&h<c.amEnd)||(c.mid&&h>=9&&h<17)||(c.pm&&h>=c.pmStart)};
-const allItems=c=>(c.gyms||[]).flatMap(g=>(classes[g.id]?.items||[]).filter(valid).map(i=>({...i,g:g.id,gn:g.n,eg:classes[g.id].egym,cat:catOf(i)})));
-const link=i=>/^[0-9a-f-]{36}$/.test(i.eg||'')&&Number.isInteger(i.i)?`https://crunch.egym.link/groupClass?clubId=${i.eg}&classId=${i.i}`:'';
+const handItems=c=>{const out=[],b=new Date(),base=new Date(b.getFullYear(),b.getMonth(),b.getDate());
+ for(const x of(Array.isArray(c.mine)?c.mine:[])){const g=(c.gyms||[]).find(v=>v.id===x.g);if(!g||!/^\d\d:\d\d$/.test(x.h||'')||!(x.d>=0&&x.d<7))continue;
+  for(let k=0;k<10;k++){const d=new Date(base);d.setDate(base.getDate()+k);if((d.getDay()+6)%7!==x.d)continue;const s=ymd(d)+'T'+x.h;
+   out.push({n:String(x.n||'Class'),s,t:Math.round(loc(s).getTime()/1000),m:x.m||0,k:x.k||'',i:'h'+x.id+'-'+ymd(d).replace(/-/g,''),hand:1,g:g.id,gn:g.n,eg:'',cat:CATNAMES.includes(x.k)?x.k:catOf({n:x.n})})}}
+ return out};
+const allItems=c=>HAND?handItems(c):(c.gyms||[]).flatMap(g=>(classes[g.id]?.items||[]).filter(valid).map(i=>({...i,g:g.id,gn:g.n,eg:classes[g.id].egym,cat:catOf(i)})));
+const link=i=>i.hand?CRUNCH_APP:/^[0-9a-f-]{36}$/.test(i.eg||'')&&Number.isInteger(i.i)?`https://crunch.egym.link/groupClass?clubId=${i.eg}&classId=${i.i}`:'';
 const isPlanned=(i,c)=>{const x=c.week?.[wd(i.s)];return!!x?.pick&&x.pick.g===i.g&&x.pick.n===i.n&&x.pick.h===hm(i.s)};
 const isOpen=(i,c)=>Date.now()>=(i.t-(c.open||22)*3600)*1000;
 const opensAt=(i,c)=>new Date((i.t-(c.open||22)*3600)*1000).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'});
 const upcoming=c=>{const n=Date.now()/1000;return allItems(c).filter(i=>i.t>n).sort((a,b)=>a.t-b.t)};
-const options=(c,d,kind)=>{const seen=new Map();for(const i of allItems(c)){if(wd(i.s)!==d||!inWindow(i.s,c)||/event/i.test(i.k||'')||/special event/i.test(i.n))continue;const key=i.g+'|'+i.n+'|'+hm(i.s);if(!seen.has(key))seen.set(key,{g:i.g,gn:i.gn,n:i.n,h:hm(i.s),cat:i.cat})}
+const options=(c,d,kind)=>{const seen=new Map();for(const i of allItems(c)){if(wd(i.s)!==d||!(HAND||inWindow(i.s,c))||/event/i.test(i.k||'')||/special event/i.test(i.n))continue;const key=i.g+'|'+i.n+'|'+hm(i.s);if(!seen.has(key))seen.set(key,{g:i.g,gn:i.gn,n:i.n,h:hm(i.s),cat:i.cat})}
  const gOrder=(c.gyms||[]).map(g=>g.id);
  return[...seen.values()].sort((a,b)=>a.h.localeCompare(b.h)||gOrder.indexOf(a.g)-gOrder.indexOf(b.g))};
 const pickFor=(c,d,kind)=>{const o=options(c,d,kind);if(!o.length)return null;const gOrder=(c.gyms||[]).map(g=>g.id);
@@ -531,7 +558,7 @@ const drawWeek=()=>{
   const sel=`<select data-day="${d}" data-f="t" aria-label="${DAYS[d]} session">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${k===x.t?'selected':''}>${v[0]}</option>`).join('')}</select>`;
   let what='',bk='';
   if(x.t==='CLASS'||x.t==='CARDIO'){const o=options(c,d,x.t);
-   what=o.length?`<select data-day="${d}" data-f="pick" aria-label="${DAYS[d]} class"><option value="">${x.t==='CARDIO'?'On my own (treadmill or bike)':'Choose a class'}</option>${o.map(v=>{const val=v.g+'|'+v.n+'|'+v.h;const on=x.pick&&x.pick.g===v.g&&x.pick.n===v.n&&x.pick.h===v.h;return`<option value="${esc(val)}" ${on?'selected':''}>${esc(tm('2000-01-01T'+v.h))} ${esc(v.n)} · ${esc(v.gn)}</option>`}).join('')}</select>`:`<div class="what msg">No classes at your gyms in your times on ${DAYS[d]}. ${x.t==='CARDIO'?'Do 30–40 min on the treadmill or bike.':'Pick another day or widen your times.'}</div>`;
+   what=o.length?`<select data-day="${d}" data-f="pick" aria-label="${DAYS[d]} class"><option value="">${x.t==='CARDIO'?'On my own (treadmill or bike)':'Choose a class'}</option>${o.map(v=>{const val=v.g+'|'+v.n+'|'+v.h;const on=x.pick&&x.pick.g===v.g&&x.pick.n===v.n&&x.pick.h===v.h;return`<option value="${esc(val)}" ${on?'selected':''}>${esc(tm('2000-01-01T'+v.h))} ${esc(v.n)} · ${esc(v.gn)}</option>`}).join('')}</select>`:`<div class="what msg">No classes at your gyms in your times on ${DAYS[d]}. ${x.t==='CARDIO'?'Do 30–40 min on the treadmill or bike.':'Pick another day or widen your times.'+(HAND?' Or add classes under Book classes.':'')}</div>`;
    if(x.pick){const nx=nextOf(c,x.pick,d);if(nx){const u=link(nx),when=loc(nx.s).toLocaleDateString(undefined,{month:'short',day:'numeric'})+' '+tm(nx.s);bk=u?(isOpen(nx,c)?`<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">Book ${esc(when)}</a>`:`<p class="msg" style="margin:0">${esc(when)}: booking opens ${esc(opensAt(nx,c))}</p>`):''}}
   }else if(TYPES[x.t]&&x.t!=='REST'){const p=prog[x.t];what=`<div class="what"><b>${esc(p?.n||TYPES[x.t][0])}</b>${esc((p?.x||[]).slice(0,3).map(e=>e[0]).join(', '))}…</div>`}
   else what='<div class="what msg">Walk 30–45 min and stretch.</div>';
@@ -547,12 +574,30 @@ $('rebuild').addEventListener('click',async()=>{const c={...cfg()};if(!c.gyms)re
 /* ---------- book list ---------- */
 const drawBook=()=>{const c=cfg();if(!c.gyms){$('bFilter').innerHTML='';$('bList').innerHTML='';return}
  const planned=i=>isPlanned(i,c);
- const up=upcoming(c).filter(i=>inWindow(i.s,c)&&(club==='all'||i.g===+club));
+ const up=upcoming(c).filter(i=>(HAND||inWindow(i.s,c))&&(club==='all'||i.g===+club));
  const any=(c.gyms||[]).map(g=>classes[g.id]).find(x=>x&&x.to);
- $('bMeta').textContent=any?`Classes in your times at your gyms, through ${pd(any.to).toLocaleDateString(undefined,{month:'short',day:'numeric'})}. The list refreshes weekly. Book buttons appear ${c.open||22} hours before each class.`:'No class data for your gyms yet.';
+ $('bMeta').textContent=HAND?((c.mine||[]).length?`Your classes for the next 10 days. Book buttons appear ${c.open||22} hours before each class and open the Crunch app, where you pick the class.`:'Add the classes you go to below, and they show up here and in your plan.'):any?`Classes in your times at your gyms, through ${pd(any.to).toLocaleDateString(undefined,{month:'short',day:'numeric'})}. The list refreshes weekly. Book buttons appear ${c.open||22} hours before each class.`:'No class data for your gyms yet.';
  $('bFilter').innerHTML=[['all','All gyms'],...c.gyms.map(g=>[String(g.id),g.n])].map(([k,l])=>`<button class="chip" data-club="${esc(k)}" aria-pressed="${String(club)===k}">${esc(l)}</button>`).join('');
  const by={};for(const i of up)(by[i.s.slice(0,10)]??=[]).push(i);
  $('bList').innerHTML=Object.keys(by).length?Object.entries(by).map(([d,l])=>`<div class="bday"><h4>${esc(pd(d).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}))}</h4>${l.map(i=>{const u=link(i);return`<div class="bitem"><div><b>${esc(tm(i.s))}</b> ${esc(i.n)}${planned(i)?'<span class="tag">In your plan</span>':''}<small>${esc(i.gn)}${i.m?' · '+esc(i.m)+' min':''} · ${esc(i.cat)}</small></div>${!u?'':isOpen(i,c)?`<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">Book</a>`:`<span class="msg opens">Opens ${esc(opensAt(i,c))}</span>`}</div>`}).join('')}</div>`).join(''):'<p class="msg">No upcoming classes in your times at your gyms.</p>'};
+/* ---------- your classes (by-hand mode) ---------- */
+const drawMine=()=>{const c=cfg(),on=HAND&&!!c.gyms;$('mine').hidden=!on;$('srcNote').textContent=HAND?'Classes are the ones you enter; check the Crunch app for times and spots.':"Class schedules come from Crunch Fitness's public website and refresh weekly; check the Crunch app for live spots.";if(!on)return;
+ const gOpt=c.gyms.map(g=>`<option value="${g.id}">${esc(g.n)}</option>`).join('');if($('mG').dataset.v!==gOpt){$('mG').innerHTML=gOpt;$('mG').dataset.v=gOpt}
+ if(!$('mD').options.length)$('mD').innerHTML=DAYS.map((d,k)=>`<option value="${k}">${d}</option>`).join('');
+ if(!$('mK').options.length)$('mK').innerHTML=CATNAMES.map(k=>`<option>${esc(k)}</option>`).join('');
+ const L=(c.mine||[]).slice().sort((a,b)=>a.d-b.d||a.h.localeCompare(b.h));
+ $('mList').innerHTML=L.length?L.map(x=>`<div class="bitem"><div><b>${DAYS[x.d]} ${esc(tm('2000-01-01T'+x.h))}</b> ${esc(x.n)}<small>${esc(c.gyms.find(g=>g.id===x.g)?.n||'Gym removed')} · ${+x.m||0} min · ${esc(x.k)}</small></div><button class="btn ghost sm" type="button" data-mdel="${+x.id}" aria-label="Remove ${esc(x.n)}">Remove</button></div>`).join(''):'<p class="msg">No classes yet.</p>'};
+const saveMine=async(mine,msg)=>{const c={...cfg(),mine},prev=c.week;
+ if(Array.isArray(prev))c.week=prev.map((x,d)=>{if(x.pick&&!options(c,d,x.t).some(v=>v.g===x.pick.g&&v.n===x.pick.n&&v.h===x.pick.h))x={...x,pick:null};if(x.t==='CLASS'&&!x.pick)x={...x,pick:pickFor(c,d,x.t)};return x});
+ try{await S.set('settings','settings',c);$('mMsg').textContent=msg}catch(e){$('mMsg').textContent='Not saved: '+(e?.message||'try again')}};
+$('mForm').addEventListener('submit',async e=>{e.preventDefault();const c=cfg(),mine=Array.isArray(c.mine)?c.mine:[];
+ const n=$('mN').value.trim().replace(/[\u0000-\u001f<>]/g,'').slice(0,60),h=$('mH').value,d=+$('mD').value,g=+$('mG').value,m=Math.round(num($('mM').value)||0),k=$('mK').value;
+ if(!n){$('mMsg').textContent='Enter the class name.';return}if(!/^\d\d:\d\d$/.test(h)){$('mMsg').textContent='Enter the start time.';return}
+ if(!(m>=10&&m<=180)){$('mMsg').textContent='Minutes must be 10 to 180.';return}if(!c.gyms?.some(x=>x.id===g)||!(d>=0&&d<7)||!CATNAMES.includes(k))return;
+ if(mine.length>=40){$('mMsg').textContent='That\'s the limit of 40 classes.';return}
+ if(mine.some(x=>x.g===g&&x.d===d&&x.h===h&&x.n.toLowerCase()===n.toLowerCase())){$('mMsg').textContent='That class is already on your list.';return}
+ const id=mine.reduce((a,x)=>Math.max(a,+x.id||0),0)+1;await saveMine([...mine,{id,n,g,d,h,m,k}],'Added ✓');$('mN').value=''});
+$('mList').addEventListener('click',async e=>{const b=e.target.closest('[data-mdel]');if(!b)return;const id=+b.dataset.mdel;await saveMine((cfg().mine||[]).filter(x=>+x.id!==id),'Removed.')});
 $('bFilter').addEventListener('click',e=>{const b=e.target.closest('[data-club]');if(b){club=b.dataset.club;drawBook()}});
 
 /* ---------- program editor ---------- */
@@ -673,7 +718,7 @@ const drawHead=()=>{const c=cfg();if(!c.gyms){$('hStats').innerHTML='';return}
  $('hStats').innerHTML=[[(s.A||0)+(s.B||0)+(s.C||0)+'×','strength'],[(s.CLASS||0)+'×','classes'],[(s.CARDIO||0)+'×','cardio'],[p?p.rate.toFixed(1)+' lb':'—','a week']].map(([b,t])=>`<div><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join('')};
 
 /* ---------- boot ---------- */
-const all=()=>{drawHead();drawWeek();drawBook();drawProgress();queueReminders()};
+const all=()=>{drawHead();drawWeek();drawBook();drawMine();drawProgress();queueReminders()};
 let draft=null;
 const snapshot=()=>({setup:readSetup(),catSel:[...catSel],wDate:$('wDate').value,wType:$('wType').value,extra,touched,form:touched?readWorkout():null,d:[$('dDate').value,...DF.map(f=>$('d'+f).value)],progDraft});
 const start=async data=>{
@@ -828,8 +873,8 @@ $('delForm').addEventListener('submit',async e=>{e.preventDefault();if($('delTxt
  catch(er){$('delGo').disabled=false;$('delMsg').textContent='Could not delete: '+(er?.message||'try again')+'. Email hello@strongby.app and we will do it for you.'}});
 
 /* ---------- tapped a booking reminder: show a real Book button (iOS opens apps only on a tap) ---------- */
-const BN_OK=u=>/^https:\/\/crunch\.egym\.link\/groupClass\?clubId=[0-9a-f-]{36}&classId=\d+$/.test(u||'');
-const bnShow=u=>{if(!BN_OK(u))return;$('bnGo').href=u;$('bnWhat').textContent='Your class is ready to book.';$('bookNow').hidden=false;
+const BN_OK=u=>u===CRUNCH_APP||/^https:\/\/crunch\.egym\.link\/groupClass\?clubId=[0-9a-f-]{36}&classId=\d+$/.test(u||'');
+const bnShow=u=>{if(!BN_OK(u))return;$('bnGo').href=u;$('bnWhat').textContent=u===CRUNCH_APP?'Your class is ready to book. Find it in the Crunch app\'s class list.':'Your class is ready to book.';$('bookNow').hidden=false;if(u===CRUNCH_APP)return;
  const fill=()=>{try{const c=cfg();const i=c.gyms&&upcoming(c).find(x=>link(x)===u);if(i){$('bnWhat').textContent=`${tm(i.s)} ${i.n} at ${i.gn}, ${loc(i.s).toLocaleDateString(undefined,{weekday:'long'})}.`;return true}}catch(e){}return false};
  if(!fill()){let n=0;const t=setInterval(()=>{if(fill()||++n>20)clearInterval(t)},500)}};
 $('bnClose').addEventListener('click',()=>$('bookNow').hidden=true);
