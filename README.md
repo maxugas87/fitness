@@ -35,10 +35,10 @@ Overview, people and access requests, invite links, the giveaway (on/off, entrie
 - Add another admin: `insert into private.admins (user_id) values ('<auth user id>');`
 - Lost the authenticator? In the SQL editor: `delete from auth.mfa_factors where user_id = '<your auth user id>';` then visit the hub again to set it up fresh.
 
-## Classes by hand (fallback if Crunch says no)
+## No-schedule fallback (if Crunch says no)
 
-Built and switched off. Turning it on makes every member enter their own classes (name, gym, day, time) on **Book classes**; the plan, Book buttons and booking reminders keep working from that list, and Book opens the Crunch app's class list instead of a specific class.
+Built and switched off. Turning it on stops using Crunch's class schedule: class days in the plan say "Class day" with a **Book a class** button that opens the Crunch app, the Book tab becomes one Open-the-Crunch-app button, and booking reminders arrive on class days at each member's "Usual class time" (in Setup) minus the booking window. Nobody types in classes.
 
-- Preview on one device: open `https://strongby.app/?classes=hand` (back: `?classes=auto`).
+- Preview on one device: open `https://strongby.app/?classes=hand` (back: `?classes=auto`). A preview never changes reminders on the server.
 - Turn on for everyone: set `data/mode.json` to `{"classes": "hand"}` and push.
-- Then stop the schedule pull: disable the "Refresh class schedules" workflow (Actions → workflow → Disable), and update the Help page and footer text that mention crunch.com.
+- Then stop the schedule pull: disable the "Refresh class schedules" workflow (Actions → workflow → Disable), and update the Help page text that mentions crunch.com.
