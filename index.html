@@ -587,8 +587,9 @@ const drawMine=()=>{const c=cfg(),on=HAND&&!!c.gyms;$('mine').hidden=!on;$('srcN
  if(!$('mK').options.length)$('mK').innerHTML=CATNAMES.map(k=>`<option>${esc(k)}</option>`).join('');
  const L=(c.mine||[]).slice().sort((a,b)=>a.d-b.d||a.h.localeCompare(b.h));
  $('mList').innerHTML=L.length?L.map(x=>`<div class="bitem"><div><b>${DAYS[x.d]} ${esc(tm('2000-01-01T'+x.h))}</b> ${esc(x.n)}<small>${esc(c.gyms.find(g=>g.id===x.g)?.n||'Gym removed')} · ${+x.m||0} min · ${esc(x.k)}</small></div><button class="btn ghost sm" type="button" data-mdel="${+x.id}" aria-label="Remove ${esc(x.n)}">Remove</button></div>`).join(''):'<p class="msg">No classes yet.</p>'};
-const saveMine=async(mine,msg)=>{const c={...cfg(),mine},prev=c.week;
- if(Array.isArray(prev))c.week=prev.map((x,d)=>{if(x.pick&&!options(c,d,x.t).some(v=>v.g===x.pick.g&&v.n===x.pick.n&&v.h===x.pick.h))x={...x,pick:null};if(x.t==='CLASS'&&!x.pick)x={...x,pick:pickFor(c,d,x.t)};return x});
+const saveMine=async(mine,msg,gone)=>{const c={...cfg(),mine},prev=c.week;
+ // Never clear a pick that isn't one of your own classes (a Crunch pick survives a preview); only fill empty class days.
+ if(Array.isArray(prev))c.week=prev.map((x,d)=>{if(gone&&x.pick&&x.pick.g===gone.g&&x.pick.n===gone.n&&x.pick.h===gone.h&&d===gone.d)x={...x,pick:null};if(x.t==='CLASS'&&!x.pick)x={...x,pick:pickFor(c,d,x.t)};return x});
  try{await S.set('settings','settings',c);$('mMsg').textContent=msg}catch(e){$('mMsg').textContent='Not saved: '+(e?.message||'try again')}};
 $('mForm').addEventListener('submit',async e=>{e.preventDefault();const c=cfg(),mine=Array.isArray(c.mine)?c.mine:[];
  const n=$('mN').value.trim().replace(/[\u0000-\u001f<>]/g,'').slice(0,60),h=$('mH').value,d=+$('mD').value,g=+$('mG').value,m=Math.round(num($('mM').value)||0),k=$('mK').value;
@@ -597,7 +598,7 @@ $('mForm').addEventListener('submit',async e=>{e.preventDefault();const c=cfg(),
  if(mine.length>=40){$('mMsg').textContent='That\'s the limit of 40 classes.';return}
  if(mine.some(x=>x.g===g&&x.d===d&&x.h===h&&x.n.toLowerCase()===n.toLowerCase())){$('mMsg').textContent='That class is already on your list.';return}
  const id=mine.reduce((a,x)=>Math.max(a,+x.id||0),0)+1;await saveMine([...mine,{id,n,g,d,h,m,k}],'Added ✓');$('mN').value=''});
-$('mList').addEventListener('click',async e=>{const b=e.target.closest('[data-mdel]');if(!b)return;const id=+b.dataset.mdel;await saveMine((cfg().mine||[]).filter(x=>+x.id!==id),'Removed.')});
+$('mList').addEventListener('click',async e=>{const b=e.target.closest('[data-mdel]');if(!b)return;const id=+b.dataset.mdel,all=cfg().mine||[];await saveMine(all.filter(x=>+x.id!==id),'Removed.',all.find(x=>+x.id===id))});
 $('bFilter').addEventListener('click',e=>{const b=e.target.closest('[data-club]');if(b){club=b.dataset.club;drawBook()}});
 
 /* ---------- program editor ---------- */
@@ -816,7 +817,7 @@ $('nfTest').addEventListener('click',async()=>{const n=new Date();$('nfMsg').tex
  const{error}=await sb.from('push_reminders').upsert({user_id:S.uid,key:'test-'+n.getTime(),notify_at:n.toISOString(),starts_at:new Date(n.getTime()+36e5).toISOString(),title:'StrongBy test',body:"Reminders work. You'll get one like this when booking opens.",url:location.origin+location.pathname},{onConflict:'user_id,key'});
  $('nfMsg').textContent=error?'Test failed: '+error.message:'Test sent. It should arrive within about a minute.'});
 let remT=null,remLast='';
-const syncReminders=async force=>{if(!S.uid||!pushOK())return;const s=await pushSub().catch(()=>null);if(!s)return;const c=cfg();if(!c.gyms)return;
+const syncReminders=async force=>{if(!S.uid||!pushOK())return;await modeP;if(HAND&&localStorage.getItem('strongby.classes')==='hand')return;const s=await pushSub().catch(()=>null);if(!s)return;const c=cfg();if(!c.gyms)return;
  const open=(c.open||22)*3600,now=Date.now()/1000;
  const rows=upcoming(c).filter(i=>isPlanned(i,c)&&link(i)&&i.t-open>now-60).map(i=>({user_id:S.uid,key:`${i.g}-${i.i}`,notify_at:new Date((i.t-open)*1000).toISOString(),starts_at:new Date(i.t*1000).toISOString(),title:'Booking is open',body:`${tm(i.s)} ${i.n} at ${i.gn}, ${loc(i.s).toLocaleDateString(undefined,{weekday:'long'})}. Tap to book.`,url:link(i)}));
  const sig=JSON.stringify(rows);if(!force&&sig===remLast)return;
