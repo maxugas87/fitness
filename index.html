@@ -136,6 +136,24 @@ input[type=checkbox],input[type=radio]{accent-color:var(--hot)}
 .sw[aria-checked=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
 .sw:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
 </style>
+<style>
+/* New Year look: shows through January 6, 2027 */
+.ny-hi,.ny-sky,#auth img.ny-ic{display:none}
+html.ny #auth img.ny-ic{display:block}html.ny #auth img.std-ic{display:none}
+html.ny header{position:relative;overflow:hidden}html.ny header .wrap{position:relative;z-index:1}
+html.ny .ny-hi{display:flex;align-items:center;gap:12px;margin:0 0 16px;font-size:18px;font-weight:800}
+.ny-hi img{width:52px;height:52px;border-radius:12px;flex:none}
+html.ny .ny-sky{display:block;position:absolute;right:0;top:0;width:190px;height:110px;color:var(--on-hot);opacity:.5;pointer-events:none}
+.ny-sky g{transform-box:fill-box;transform-origin:center;animation:nyPop 3s ease-in-out infinite}
+.ny-sky g+g{animation-delay:1s}.ny-sky g+g+g{animation-delay:2s}
+@keyframes nyPop{0%,100%{transform:scale(.75);opacity:.45}50%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.ny-sky g{animation:none}}
+</style>
+<script>
+// New Year look: on from Dec 31, 2026 until the start of January 7, 2027, in the phone's own time zone.
+(function(){var f=function(){var n=new Date();document.documentElement.classList.toggle('ny',n>=new Date(2026,11,31)&&n<new Date(2027,0,7))};
+f();document.addEventListener('visibilitychange',f);setInterval(f,60000)})();
+</script>
 <script>
 window.THEMES={
  emerald:{n:'Emerald',hot:'#087a54',on:'#fff',hl:'light-dark(#087a54,#34d399)',deep:'light-dark(#0c3a2f,#0f3329)',cardio:'#2f7de1'},
@@ -152,7 +170,7 @@ try{applyTheme(localStorage.getItem('gymplanner.theme')||'emerald')}catch(e){}
 </head>
 <body>
 <div id="auth" role="dialog" aria-modal="true" aria-labelledby="aTitle"><div class="box">
-<img src="icons/icon-192.png" alt="">
+<img class="std-ic" src="icons/icon-192.png" alt=""><img class="ny-ic" src="icons/strongby-newyear.svg" alt="">
 <h1 id="aTitle">Strong<span style="color:var(--hl)">By</span></h1>
 <p style="font-size:19px;font-weight:600;margin:4px 0 0">Pick a date. Get strong by it.</p>
 <p class="note">Sign in to see your plan. Your workouts and weigh-ins are saved to your account and sync across your devices.</p>
@@ -204,7 +222,8 @@ try{applyTheme(localStorage.getItem('gymplanner.theme')||'emerald')}catch(e){}
 <button class="btn ghost" id="aReqBtn" type="button" style="width:100%">Request access</button>
 <p class="note" style="text-align:center;margin-top:14px"><a href="help/" style="color:var(--hl);font-weight:600">Help &amp; FAQ</a> · <a href="privacy/" style="color:var(--hl);font-weight:600">Privacy</a></p>
 </div></div>
-<header><div class="wrap">
+<header><svg class="ny-sky" viewBox="0 0 190 110" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><g><path d="M142 32v-16M142 52v16M132 42h-16M152 42h16M135 35l-11-11M149 35l11-11M135 49l-11 11M149 49l11 11"/></g><g><path d="M78 24v-9M78 36v9M72 30h-9M84 30h9M74 26l-6-6M82 26l6-6M74 34l-6 6M82 34l6 6"/></g><g><path d="M98 77v-7M98 87v7M93 82h-7M103 82h7M94 78l-5-5M102 78l5-5M94 86l-5 5M102 86l5 5"/></g></svg><div class="wrap">
+<p class="ny-hi"><img src="icons/strongby-newyear.svg" alt="">Happy New Year!</p>
 <h1 id="hTitle">Strong by…</h1>
 <p id="hSub">Pick a date and a goal. Get a weekly plan of lifting days and real classes at your gyms, with Book buttons that open each class in the gym's app.</p>
 <div class="stats" id="hStats"></div>
