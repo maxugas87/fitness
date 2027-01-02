@@ -42,3 +42,10 @@ Built and switched off. Turning it on stops using Crunch's class schedule: class
 - Preview on one device: open `https://strongby.app/?classes=hand` (back: `?classes=auto`). A preview never changes reminders on the server.
 - Turn on for everyone: set `data/mode.json` to `{"classes": "hand"}` and push.
 - Then stop the schedule pull: disable the "Refresh class schedules" workflow (Actions → workflow → Disable), and update the Help page text that mentions crunch.com.
+
+## Gym habits survey
+
+Public page: https://strongby.app/survey/ (add `?from=reddit` or similar to record where a response came from). Answers go to `public.survey_responses`; visitors can add one but never read any. In the Supabase SQL editor:
+
+- `select * from private.survey_tally();` counts each answer.
+- `select created_at, source, answers->>'quit', answers->>'strongby_why', contact from public.survey_responses;` lists the typed answers and emails.
